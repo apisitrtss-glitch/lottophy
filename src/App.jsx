@@ -1,17 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "./supabaseClient";
-
+import { PersonalInsights } from './PersonalInsights';
+import { CustomerChannel } from './CustomerChannel';
+import { ChurnRetentionPopup } from './ChurnRetentionPopup';
 
 // ── CONSTANTS ──
-const LATEST_DRAW = { date:"Mar 16, 2026", drawId:"Period 6", firstPrize:"534782", twoDigits:"82", threeDigits:["923","456","534","782"], prizePool:"฿6,000,000" };
-const HISTORICAL_DRAWS = [
-  LATEST_DRAW,
-  {id:1,date:"Mar 01, 2026",drawId:"Period 5",firstPrize:"691234",twoDigits:"34",threeDigits:["691","234","567","890"],prizePool:"฿6,000,000"},
-  {id:2,date:"Feb 16, 2026",drawId:"Period 4",firstPrize:"428604",twoDigits:"12",threeDigits:["095","604","428","112"],prizePool:"฿6,000,000"},
-  {id:3,date:"Feb 01, 2026",drawId:"Period 3",firstPrize:"159231",twoDigits:"34",threeDigits:["123","456","789","012"],prizePool:"฿6,000,000"},
-  {id:4,date:"Jan 16, 2026",drawId:"Period 2",firstPrize:"071425",twoDigits:"89",threeDigits:["987","654","321","098"],prizePool:"฿6,000,000"},
-  {id:5,date:"Jan 01, 2026",drawId:"Period 1",firstPrize:"382910",twoDigits:"56",threeDigits:["555","444","333","222"],prizePool:"฿6,000,000"},
-];
+
+
 const HOT_TRENDING = [
   {number:"428604",source:"Ai Khun Mon + Wat Kham Chanod",matchScore:98,price:80},
   {number:"888888",source:"Ai Potato + Wat Chedi",matchScore:96,price:80},
@@ -23,20 +18,6 @@ const HOT_TRENDING = [
 const ALL_TICKETS = ["428604","159231","112233","445566","382910","901234","071425","778899","567890","223344","334455","556677","667788","889900","123456","654321","111222","333444","555666","777888","998877","665544","443322","221100","009988","887766","112345","234567","345678","456789","567891","678912","789123","891234","912345","102030","203040","304050","405060","506070"];
 const HOT_LIST = ["428604","112233","445566","778899","159231","223344","334455","556677","667788","889900"];
 const AI_LIST  = ["123456","234567","345678","456789","567890","678901","789012","890123","901234","012345"];
-const BUNDLES = [
-  {id:"b3",label:"3 Tickets Bundle", price:228,orig:240,save:"5%", tickets:["428604","112233","382910"],hot:[false,false,false]},
-  {id:"b4",label:"4 Tickets Bundle", price:298,orig:320,save:"7%", tickets:["428604","159231","112233","382910"],hot:[false,false,false,false]},
-  {id:"b5",label:"5 Tickets Bundle", price:360,orig:400,save:"10%",tickets:["428604","159231","112233","445566","382910"],hot:[false,false,false,false,false]},
-  {id:"b6",label:"6 Tickets Bundle", price:418,orig:480,save:"13%",tickets:["428604","159231","112233","445566","382910","901234"],best:true,hot:[false,false,false,false,false,false]},
-  {id:"b7",label:"7 Tickets Bundle", price:476,orig:560,save:"15%",tickets:["428604","159231","071425","112233","445566","778899","382910"],hot:[false,false,false,false,false,false,false]},
-  {id:"b8",label:"8 Tickets Bundle", price:525,orig:640,save:"18%",tickets:["428604","159231","071425","112233","445566","778899","382910","901234"],hot:[false,false,false,false,false,false,false,false]},
-];
-const PREMIUM_BUNDLE = {
-  label:"Premium 6-Ticket Bundle with Trending Numbers",
-  desc:"✨ Specially curated HOT numbers with high-frequency trends",
-  price:360, orig:480, save:"25%",
-  tickets:["428604","112233","445566","778899","159231","223344"],
-};
 const FAVORITES = [
   {id:1,name:"Thai 6-Digit Lucky",numbers:["428604"],type:"6-digit",autoPlay:true,lastBought:"Feb 16, 2026",nextDraw:"Apr 1, 2026"},
   {id:2,name:"Favorite 2-Digits",numbers:["12","34","89"],type:"2-digit",autoPlay:false,lastBought:"Feb 01, 2026",nextDraw:"Apr 1, 2026"},
@@ -86,7 +67,24 @@ const SELLER_NAV = [
   {id:"inventory",label:"Inventory Analytics",icon:"pkg"},
   {id:"financial",label:"Financial Overview",icon:"dollar"},
   {id:"seller_ai",label:"AI Sales Assistant",icon:"bot"},
-  {id:"customers",label:"Customer Channel",icon:"users"},
+];
+
+const MOCK_RAW_STOCK = [
+  { ticket_number: "428604", available: 15, velocity: "fast" },
+  { ticket_number: "112233", available: 8,  velocity: "fast" },
+  { ticket_number: "159231", available: 12, velocity: "fast" },
+  { ticket_number: "923456", available: 10, velocity: "fast" },
+  { ticket_number: "445566", available: 18, velocity: "medium" },
+  { ticket_number: "778899", available: 25, velocity: "medium" },
+  { ticket_number: "223344", available: 30, velocity: "medium" },
+  { ticket_number: "667788", available: 32, velocity: "medium" },
+  { ticket_number: "998877", available: 45, velocity: "slow" },
+  { ticket_number: "556677", available: 52, velocity: "slow" },
+  { ticket_number: "334455", available: 48, velocity: "slow" },
+  { ticket_number: "887766", available: 60, velocity: "slow" },
+  { ticket_number: "123123", available: 5,  velocity: "fast" },
+  { ticket_number: "456456", available: 20, velocity: "medium" },
+  { ticket_number: "789789", available: 80, velocity: "slow" },
 ];
 
 // ── ICONS ──
@@ -152,9 +150,16 @@ function useCountdown() {
     if (diff <= 0) return { days: 0, hours: 0, minutes: 0, seconds: 0 };
     return { days: Math.floor(diff / 86400000), hours: Math.floor((diff / 3600000) % 24), minutes: Math.floor((diff / 60000) % 60), seconds: Math.floor((diff / 1000) % 60) };
   }
+  function getNext() {
+    const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+    const d1 = new Date(y, m, 1, 15, 30), d16 = new Date(y, m, 16, 15, 30);
+    return now < d1 ? d1 : now < d16 ? d16 : new Date(y, m + 1, 1, 15, 30);
+  }
   const [t, setT] = useState(get());
   useEffect(() => { const id = setInterval(() => setT(get()), 1000); return () => clearInterval(id); }, []);
-  return t;
+  const nextDate = getNext();
+  const nextLabel = nextDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return { ...t, nextLabel };
 }
 
 // ── SHARED UI ──
@@ -342,9 +347,18 @@ function FortuneModal({ onClose, addToCart, onReserve }) {
 
   useEffect(() => {
     const t = setTimeout(() => {
-      setResult(ALL_TICKETS[Math.floor(Math.random() * ALL_TICKETS.length)]);
+      // 1. ดึงเฉพาะเลขที่มีสต็อก (stock > 0) จาก INVENTORY มาสร้างเป็น Array ใหม่
+      const inStockTickets = INVENTORY.filter(item => item.stock > 0).map(item => item.number);
+      
+      // 2. กำหนดกลุ่มตัวเลขที่จะใช้สุ่ม (ดัก Fallback ไว้เผื่อกรณีที่สต็อกหมดเกลี้ยงแผง)
+      const pool = inStockTickets.length > 0 ? inStockTickets : ALL_TICKETS;
+      
+      // 3. สุ่มตัวเลขจากกลุ่มที่มีในสต็อก
+      setResult(pool[Math.floor(Math.random() * pool.length)]);
+      
       setSpinning(false);
     }, 2000);
+    
     const a = setInterval(() => setDeg(d => d + 25), 50);
     return () => { clearTimeout(t); clearInterval(a); };
   }, []);
@@ -384,13 +398,13 @@ function FortuneModal({ onClose, addToCart, onReserve }) {
               {inStock ? (
                 <div className="flex items-center justify-center gap-2 mb-5">
                   <div className="flex items-center gap-2 bg-green-50 border border-green-200 text-green-700 px-4 py-2 rounded-xl text-sm font-black">
-                    <Ic n="check" s={16} /> มีในสต็อก — พร้อมซื้อได้เลย!
+                    <Ic n="check" s={16} /> ยินดีด้วยได้เลขสุดเฮง — กดซื้อตอนนี้เลย !
                   </div>
                 </div>
               ) : (
                 <div className="flex items-center justify-center gap-2 mb-5">
                   <div className="flex items-center gap-2 bg-amber-50 border border-amber-200 text-amber-700 px-4 py-2 rounded-xl text-sm font-black">
-                    <Ic n="info" s={16} /> ไม่มีในสต็อกขณะนี้ — สามารถจองล่วงหน้าได้
+                    <Ic n="info" s={16} /> เสียดายจังหวยหมด กลับมาใหม่อีกครั้งนะ
                   </div>
                 </div>
               )}
@@ -419,15 +433,133 @@ function FortuneModal({ onClose, addToCart, onReserve }) {
   );
 }
 
-function CheckPrizeModal({ onClose }) {
+function BuyAgainModal({ onClose, addToCart }) {
+  const [successNum, setSuccessNum] = useState(null);
+  const [purchases, setPurchases] = useState(null); // null = กำลังโหลด
+  const [wins, setWins] = useState([]);
+
+  useEffect(() => {
+    async function fetchData() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { setPurchases([]); return; }
+
+      const [{ data: purchasesData }, { data: winsData }] = await Promise.all([
+        supabase.from('purchases').select('*').eq('user_id', user.id),
+        supabase.from('winning_history').select('*').eq('user_id', user.id)
+      ]);
+
+      setPurchases(purchasesData ?? []);
+      setWins(winsData ?? []);
+    }
+    fetchData();
+  }, []);
+  const isLoading = purchases === null || purchases === undefined;
+  const purchaseList = purchases ?? [];
+  const winList = wins ?? [];
+
+// นับความถี่ของแต่ละ ticket_number และหา lastBought
+const ticketMap = {};
+purchaseList.forEach(p => {
+  const key = String(p.ticket_number);
+  if (!ticketMap[key]) {
+    ticketMap[key] = { set: p.category, lastDate: p.purchase_date, price: Number(p.price), count: 0 };
+  }
+  ticketMap[key].count++;
+  if (new Date(p.purchase_date) > new Date(ticketMap[key].lastDate)) {
+    ticketMap[key].lastDate = p.purchase_date;
+  }
+});
+
+// นับ wins ของแต่ละ ticket_number
+const winMap = {};
+winList.forEach(w => {
+  const key = String(w.ticket_number);
+  winMap[key] = (winMap[key] || 0) + 1;
+});
+
+// เรียงตามซื้อบ่อยสุด แสดงสูงสุด 5 รายการ
+const repurchases = Object.entries(ticketMap)
+  .sort((a, b) => b[1].count - a[1].count)
+  .slice(0, 5)
+  .map(([numbers, info]) => ({
+    numbers,
+    set: info.set,
+    lastBought: new Date(info.lastDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+    wins: winMap[numbers] || 0,
+    price: info.price,
+  }));
+
+  return (
+    <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={onClose}>
+      <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl" onClick={e => e.stopPropagation()}>
+        <div className="p-6">
+          <div className="flex items-center justify-between mb-5">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 bg-red-50 rounded-lg flex items-center justify-center border border-red-100">
+                <Ic n="cart" s={16} c="text-red-600" />
+              </div>
+              <h3 className="font-black text-base text-neutral-900">Buy Again — ซื้อซ้ำเลขเดิม</h3>
+            </div>
+            <button onClick={onClose} className="w-8 h-8 bg-neutral-100 rounded-lg flex items-center justify-center hover:bg-neutral-200 transition-colors">
+              <Ic n="x" s={16} c="text-neutral-600" />
+            </button>
+          </div>
+          
+          <div className="space-y-2.5">
+            {isLoading ? (
+                [1,2,3].map(i => <div key={i} className="h-16 bg-neutral-100 rounded-xl animate-pulse" />)
+              ) : repurchases.length === 0 ? (
+                <div className="text-center py-8">
+                  <p className="text-3xl mb-2">🎟️</p>
+                  <p className="font-bold text-neutral-600 text-sm">ยังไม่มีประวัติการซื้อ</p>
+                  <p className="text-xs text-neutral-400 mt-1">ซื้อล็อตเตอรี่ครั้งแรกเพื่อใช้ฟีเจอร์นี้</p>
+                </div>) : repurchases.map((item, idx) => (
+              <div key={idx} className="flex items-center justify-between p-3.5 bg-neutral-50 rounded-xl border border-neutral-200 hover:border-red-200 transition-colors">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className="bg-neutral-950 text-white px-2.5 py-1 rounded-md font-black font-mono text-sm tracking-wide">{item.numbers}</span>
+                    <span className="text-[10px] font-black text-neutral-400 uppercase tracking-wider">{item.set}</span>
+                  </div>
+                  <p className="text-[10px] text-neutral-500 font-bold">ซื้อล่าสุดเมื่อ: {item.lastBought}</p>
+                </div>
+                <button 
+                  onClick={() => {
+                    addToCart(item.numbers, item.price, item.set);
+                    setSuccessNum(item.numbers);
+                    setTimeout(() => setSuccessNum(null), 2500);
+                  }}
+                  className="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-lg text-xs font-black flex items-center gap-1 transition-all shadow-sm shadow-red-100"
+                >
+                  <Ic n="cart" s={12} /> ฿{item.price}
+                </button>
+              </div>
+            ))}
+          </div>
+          
+          {successNum && (
+            <p className="text-xs text-green-600 font-black text-center mt-4">เพิ่มลอตเตอรี่เลข {successNum} เข้าตะกร้าแล้ว! 🛒</p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CheckPrizeModal({ onClose, latestDraw }) {
   const [num, setNum] = useState("");
   const [res, setRes] = useState(null);
   function check() {
-    if (num === LATEST_DRAW.firstPrize) setRes({ win: true, prize: "1st Prize — ฿6,000,000 🎉" });
-    else if (LATEST_DRAW.threeDigits.slice(0, 2).includes(num.slice(-3))) setRes({ win: true, prize: "3-Digit Front — ฿4,000" });
-    else if (LATEST_DRAW.threeDigits.slice(2).includes(num.slice(-3))) setRes({ win: true, prize: "3-Digit Last — ฿4,000" });
-    else if (LATEST_DRAW.twoDigits === num.slice(-2)) setRes({ win: true, prize: "2-Digit — ฿2,000" });
-    else setRes({ win: false });
+    if (!latestDraw) return;
+if (num === latestDraw.firstPrize)
+  setRes({ win: true, prize: "1st Prize — ฿6,000,000 🎉" });
+else if ([latestDraw.threeDigits[0], latestDraw.threeDigits[1]].includes(num.slice(-3)))
+  setRes({ win: true, prize: "3-Digit Front — ฿4,000" });
+else if ([latestDraw.threeDigits[2], latestDraw.threeDigits[3]].includes(num.slice(-3)))
+  setRes({ win: true, prize: "3-Digit Back — ฿4,000" });
+else if (latestDraw.twoDigits === num.slice(-2))
+  setRes({ win: true, prize: "2-Digit — ฿2,000" });
+else
+  setRes({ win: false, prize: "" });
   }
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={onClose}>
@@ -436,7 +568,7 @@ function CheckPrizeModal({ onClose }) {
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 bg-red-50 rounded-xl flex items-center justify-center border border-red-100"><Ic n="search" s={20} c="text-red-600" /></div>
-              <div><p className="font-black text-neutral-900">Check Prize</p><p className="text-xs text-neutral-500">{LATEST_DRAW.date} Draw</p></div>
+              <div><p className="font-black text-neutral-900">Check Prize</p><p className="text-xs text-neutral-500">{latestDraw?.date ?? '...'} Draw</p></div>
             </div>
             <button onClick={onClose} className="w-8 h-8 bg-neutral-100 rounded-lg flex items-center justify-center"><Ic n="x" s={16} c="text-neutral-600" /></button>
           </div>
@@ -447,7 +579,7 @@ function CheckPrizeModal({ onClose }) {
             placeholder="000000"
           />
           <p className="text-xs text-neutral-400 text-center mb-5">
-            {num.length}/6 digits — try <span className="font-mono font-black text-red-500">{LATEST_DRAW.firstPrize}</span>
+            {num.length}/6 digits — try <span className="font-mono font-black text-red-500">{latestDraw?.firstPrize ?? '------'}</span>
           </p>
           <button onClick={check} disabled={num.length !== 6}
             className="w-full bg-gradient-to-r from-red-600 to-red-700 disabled:from-neutral-300 disabled:to-neutral-400 text-white py-3 rounded-xl font-black flex items-center justify-center gap-2">
@@ -553,7 +685,7 @@ function AIDreamSection({ addToCart, role }) {
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 bg-red-500 rounded-xl flex items-center justify-center text-xl">🔮</div>
           <div>
-            <h2 className="text-lg font-black text-gray-900">แม่หมอทำนายฝัน</h2>
+            <h2 className="text-lg font-black text-gray-900">AI Dream to Number</h2>
             <p className="text-xs text-red-500 font-bold">Powered by Gemini 2.5 Flash</p>
           </div>
         </div>
@@ -689,7 +821,7 @@ function ReserveModal({ onClose, boxes, pattern, onConfirm }) {
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={onClose}>
-      <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
+      <div className="bg-white rounded-2xl w-full max-w-md shadow-2xl overflow-hidden flex flex-col max-h-[90vh]" onClick={e => e.stopPropagation()}>
 
         {/* Header */}
         <div className="bg-gradient-to-r from-purple-600 to-purple-700 p-5 text-white flex items-center justify-between">
@@ -703,7 +835,7 @@ function ReserveModal({ onClose, boxes, pattern, onConfirm }) {
           <button onClick={onClose} className="w-8 h-8 bg-white/20 hover:bg-white/30 rounded-lg flex items-center justify-center"><Ic n="x" s={16} c="text-white" /></button>
         </div>
 
-        <div className="p-6">
+        <div className="p-6 overflow-y-auto flex-1">
           {/* Pattern preview */}
           <div className="mb-5">
             <p className="text-xs font-black text-neutral-500 uppercase tracking-widest mb-3">รูปแบบเลขที่ต้องการจอง</p>
@@ -993,20 +1125,153 @@ function ReserveModal({ onClose, boxes, pattern, onConfirm }) {
 
 // ── PAGES ──
 
-function PageMarketplace({ addToCart, role, onConfirmReservation }) {
+function PageMarketplace({ addToCart, role, onConfirmReservation, latestDraw }) {
   const [tab, setTab] = useState("all");
   const [page, setPage] = useState(0);
   const [boxes, setBoxes] = useState(["", "", "", "", "", ""]);
   const [showFortune, setShowFortune] = useState(false);
   const [showCheck, setShowCheck] = useState(false);
   const [showReserve, setShowReserve] = useState(false);
+  const [showBuyAgain, setShowBuyAgain] = useState(false);
   const t = useCountdown();
   const PER = 8;
-  const src = tab === "hot" ? HOT_LIST : tab === "ai" ? AI_LIST : ALL_TICKETS;
+
+  // ── Real stock from lottery_stock_summary ──
+  const [stockList, setStockList] = useState(null); // null = loading
+  const [stockError, setStockError] = useState(null);
+
+  useEffect(() => {
+    async function fetchStock() {
+      try {
+        const { data, error } = await supabase
+          .from('lottery_stock_summary')
+          .select('ticket_number, available, velocity, avg_days_in_stock')
+          .gt('available', 0)           // แสดงเฉพาะที่ยังมีของ
+          .order('ticket_number')
+          .limit(10000);
+        if (error) throw error;
+        setStockList(data ?? []);
+      } catch (err) {
+        setStockError(err.message);
+        setStockList([]);
+      }
+    }
+    fetchStock();
+  }, []);
+
+  // derive ticket arrays จาก real stock
+  const allTickets  = (stockList ?? []).map(s => s.ticket_number);
+    // ── Bundle generation จาก real stock ──
+const fastTickets = (stockList ?? []).filter(s => s.velocity === 'fast' && s.available > 0);
+const slowTickets = (stockList ?? []).filter(s => s.velocity === 'slow' && s.available > 0);
+
+// Upsell: เฉพาะเลขที่มีหลายใบ (available >= 2) จึงจะ bundle ได้
+// เรียงตาม available มากสุดก่อน
+const upsellCandidates = fastTickets
+  .filter(s => s.available >= 1)
+  .sort((a, b) => b.available - a.available);
+
+const upsellBundles = upsellCandidates.flatMap(s => {
+  const unitPrice = 80; // ราคาต่อใบจาก stock
+  const bundles = [];
+
+  if (s.available >= 2) bundles.push({
+    id:        `upsell-2-${s.ticket_number}`,
+    type:      'upsell',
+    label:     `Hot Pack • ${s.ticket_number} × 2 ใบ`,
+    tickets:   [s.ticket_number, s.ticket_number],
+    price:     unitPrice * 2 + 40,           // premium +40 เพราะ demand สูง
+    orig:      null,
+    save:      null,
+    badge:     '🔥 Hot Number',
+    badgeColor:'from-orange-500 to-red-500',
+    desc:      `เลขมาแรง รีบซื้อก่อนหมด`,
+  });
+
+  if (s.available >= 5) bundles.push({
+    id:        `upsell-5-${s.ticket_number}`,
+    type:      'upsell',
+    label:     `Hot Pack • ${s.ticket_number} × 5 ใบ`,
+    tickets:   Array(5).fill(s.ticket_number),
+    price:     unitPrice * 5 + 80,           // premium +80
+    orig:      null,
+    save:      null,
+    badge:     '🔥 Hot Number',
+    badgeColor:'from-orange-500 to-red-500',
+    desc:      `เลขมาเลขชุดใหญ่ ไฟกระพริบ ซื้อเลยตอนนี้ !`,
+    best:      true,
+  });
+
+  return bundles;
+}).slice(0, 2); // แสดงสูงสุด 4 bundle ไม่ให้ยาวเกิน
+
+// Clearance: เลขต่างกันได้ รวม slow tickets
+const slowNumbers = slowTickets.map(s => s.ticket_number);
+const unitPrice   = 80;
+
+const clearanceBundles = [
+  slowNumbers.length >= 2 ? {
+    id:        'clear-2',
+    type:      'clearance',
+    label:     'Lucky Number • 2 ใบ',
+    tickets:   slowNumbers.slice(0, 2),
+    orig:      unitPrice * 2,
+    price:     Math.round(unitPrice * 2 * 0.87),   // ลด 13%
+    save:      '13%',
+    badge:     '💰 SAVE 13%',
+    badgeColor:'from-green-500 to-emerald-600',
+    desc:      'รวมเลขสวย ยังไม่มีเจ้าของ ซื้อก่อนถูกก่อน',
+  } : null,
+  slowNumbers.length >= 5 ? {
+    id:        'clear-5',
+    type:      'clearance',
+    label:     'Lucky Number • 5 ใบ',
+    tickets:   slowNumbers.slice(0, 5),
+    orig:      unitPrice * 5,
+    price:     Math.round(unitPrice * 5 * 0.80),   // ลด 20%
+    save:      '20%',
+    badge:     '💰 SAVE 20%',
+    badgeColor:'from-green-500 to-emerald-600',
+    desc:      'ซื้อตอนนี้ถูกตอนนี้ ถ้าไม่ซื้อเลยจะถูกตอนไหน กดซื้อเลย !!!',
+    best:      true,
+  } : null,
+].filter(Boolean);
+
+const allBundles = [...upsellBundles, ...clearanceBundles];
+  const hotTickets  = (stockList ?? []).filter(s => s.velocity === 'fast').map(s => s.ticket_number);
+  // AI tab: ยังใช้ AI_LIST เดิมก่อน (ยังไม่ได้เชื่อม AI logic)
+  const aiTickets   = AI_LIST.filter(n => allTickets.includes(n));
+
+  const src = tab === "hot" ? hotTickets : tab === "ai" ? aiTickets : allTickets;
   const filled = boxes.filter(Boolean);
-  const filtered = filled.length > 0 ? src.filter(n => boxes.every((b, i) => !b || n[i] === b)) : src;
+  const filtered = filled.length > 0
+    ? src.filter(n => boxes.every((b, i) => !b || n[i] === b))
+    : src;
+  // Log search เมื่อกรอกเลขครบอย่างน้อย 1 ตัวและหยุดพิมพ์ 1.5 วินาที
+useEffect(() => {
+  if (filled.length === 0) return;
+  const pattern = boxes.map(b => b || '?').join('');
+  const timer = setTimeout(async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      await supabase.from('search_logs').insert([{
+        user_id:    user?.id ?? null,
+        pattern:    pattern,
+      }]);
+    } catch (err) {
+      // fail silently ไม่ให้กระทบ UX
+    }
+  }, 1500);
+  return () => clearTimeout(timer);
+}, [boxes]);  
   const total = Math.max(Math.ceil(filtered.length / PER), 1);
   const current = filtered.slice(page * PER, (page + 1) * PER);
+
+  // lookup velocity จาก stockList สำหรับ render badge
+  const velocityMap = Object.fromEntries(
+    (stockList ?? []).map(s => [s.ticket_number, s.velocity])
+  );
+
 
   return (
     <div className="space-y-8">
@@ -1024,14 +1289,14 @@ function PageMarketplace({ addToCart, role, onConfirmReservation }) {
             </div>
             <div>
               <p className="text-[10px] font-black text-white/40 uppercase tracking-widest">Latest Result</p>
-              <p className="text-xs text-white/60 font-bold">{LATEST_DRAW.date}</p>
+              <p className="text-xs text-white/60 font-bold">{latestDraw?.date ?? '...'}</p>
               <div className="flex items-center gap-1 mt-1 flex-wrap">
                 <span className="text-[10px] font-bold text-white/30 uppercase tracking-widest mr-1">Next Draw:</span>
                 {[`${t.days}d`, `${pad(t.hours)}h`, `${pad(t.minutes)}m`].map((v, i) => (
                   <span key={i} className="bg-white/10 px-1.5 py-0.5 rounded text-white/70 font-mono text-[10px] font-bold">{v}</span>
                 ))}
                 <span className="bg-red-600 px-1.5 py-0.5 rounded text-white font-mono text-[10px] font-bold">{pad(t.seconds)}s</span>
-                <span className="text-white/30 text-[10px] font-bold ml-1">(APRIL 1)</span>
+                <span className="text-white/30 text-[10px] font-bold ml-1">({t.nextLabel})</span>
               </div>
             </div>
           </div>
@@ -1042,7 +1307,7 @@ function PageMarketplace({ addToCart, role, onConfirmReservation }) {
           {/* 1st Prize */}
           <div className="shrink-0">
             <p className="text-[9px] font-black text-white/30 uppercase tracking-widest mb-1">1st Prize</p>
-            <p className="text-3xl font-black font-mono tracking-[0.18em] text-white">{LATEST_DRAW.firstPrize.split("").join(" ")}</p>
+            <p className="text-3xl font-black font-mono tracking-[0.18em] text-white">{(latestDraw?.firstPrize ?? '------').split("").join(" ")}</p>
           </div>
 
           {/* Divider */}
@@ -1051,7 +1316,7 @@ function PageMarketplace({ addToCart, role, onConfirmReservation }) {
           {/* 3-Digit Front */}
           <div className="shrink-0">
             <p className="text-[9px] font-black text-white/30 uppercase tracking-widest mb-1">3-Digit Front</p>
-            <p className="text-2xl font-black font-mono text-white/90">{LATEST_DRAW.threeDigits[0]}, {LATEST_DRAW.threeDigits[1]}</p>
+            <p className="text-2xl font-black font-mono text-white/90">{latestDraw?.threeDigits[0] ?? '---'}, {latestDraw?.threeDigits[1] ?? '---'}</p>
           </div>
 
           {/* Divider */}
@@ -1060,7 +1325,7 @@ function PageMarketplace({ addToCart, role, onConfirmReservation }) {
           {/* 3-Digit Last */}
           <div className="shrink-0">
             <p className="text-[9px] font-black text-white/30 uppercase tracking-widest mb-1">3-Digit Last</p>
-            <p className="text-2xl font-black font-mono text-white/90">{LATEST_DRAW.threeDigits[2]}, {LATEST_DRAW.threeDigits[3]}</p>
+            <p className="text-2xl font-black font-mono text-white/90">{latestDraw?.threeDigits[2] ?? '---'}, {latestDraw?.threeDigits[3] ?? '---'}</p>
           </div>
 
           {/* Divider */}
@@ -1069,7 +1334,7 @@ function PageMarketplace({ addToCart, role, onConfirmReservation }) {
           {/* 2-Digit */}
           <div className="shrink-0">
             <p className="text-[9px] font-black text-white/30 uppercase tracking-widest mb-1">2-Digit</p>
-            <p className="text-3xl font-black font-mono text-red-400 tracking-widest">{LATEST_DRAW.twoDigits}</p>
+            <p className="text-3xl font-black font-mono text-red-400 tracking-widest">{latestDraw?.twoDigits ?? '--'}</p>
           </div>
 
           {/* Push buttons to far right */}
@@ -1105,23 +1370,31 @@ function PageMarketplace({ addToCart, role, onConfirmReservation }) {
             <div>
               <p className="text-sm font-black text-neutral-800 flex items-center gap-2">
                 <Ic n="search" s={16} c="text-red-500" />
-                ค้นหาเลขที่ต้องการ
+                Number Search
               </p>
-              <p className="text-xs text-neutral-500 mt-0.5">กรอกเลขที่ต้องการในช่องที่ 1–6 ได้เลย ไม่ต้องครบทุกช่อง</p>
+              <p className="text-xs text-neutral-500 mt-0.5">Enter Number in the box</p>
             </div>
-            {filled.length > 0 && (
-              <button onClick={() => { setBoxes(["", "", "", "", "", ""]); setPage(0); }}
-                className="text-xs font-bold text-red-500 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg transition-all">
-                ล้างทั้งหมด
-              </button>
-            )}
+            
+            {/* ✅ แก้ไขกลุ่มปุ่มฝั่งขวาตรงนี้ โดยห่อด้วย div และเพิ่มปุ่ม Buy Again */}
+            <div className="flex items-center gap-2">
+              {filled.length > 0 && (
+                <button onClick={() => { setBoxes(["", "", "", "", "", ""]); setPage(0); }}
+                  className="text-xs font-bold text-red-500 hover:text-red-700 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg transition-all">
+                  ล้างทั้งหมด
+                </button>
+              )}
+              <button onClick={() => setShowBuyAgain(true)}
+              className="text-xs font-black text-white bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-400 hover:to-emerald-500 px-4 py-2 rounded-xl transition-all flex items-center gap-1.5 shadow-md shadow-green-200">
+              <Ic n="cart" s={14} c="text-white" /> Buy Again
+            </button>
+            </div>
           </div>
 
           <div className="flex items-end gap-2">
             {/* Position labels + inputs */}
             {[0,1,2,3,4,5].map(i => (
               <div key={i} className="flex flex-col items-center gap-1.5 flex-1">
-                <span className="text-[10px] font-black text-neutral-400 uppercase tracking-wider">ตำแหน่ง {i+1}</span>
+                <span className="text-[10px] font-black text-neutral-400 uppercase tracking-wider">Box Number {i+1}</span>
                 <input
                   id={`dbox-${i}`}
                   className={`w-full h-16 border-2 rounded-xl text-center text-3xl font-black font-mono outline-none transition-all shadow-sm
@@ -1161,7 +1434,10 @@ function PageMarketplace({ addToCart, role, onConfirmReservation }) {
               ) : (
                 <p className="text-xs text-neutral-400 flex items-center gap-1.5">
                   <Ic n="info" s={13} c="text-neutral-300" />
-                  กรอกตัวเลขอย่างน้อย 1 ช่องเพื่อกรอง — แสดงผล {ALL_TICKETS.length} เลขทั้งหมด
+                  {stockList === null
+                    ? "กำลังโหลดข้อมูล..."
+                    : `กรอกตัวเลขอย่างน้อย 1 ช่องเพื่อกรอง — แสดงผล ${src.length} เลขทั้งหมด`
+                  }
                 </p>
               )}
             </div>
@@ -1170,137 +1446,181 @@ function PageMarketplace({ addToCart, role, onConfirmReservation }) {
                 onClick={() => setShowReserve(true)}
                 className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-xl font-black text-xs shadow-lg shadow-purple-200 transition-all"
               >
-                <Ic n="star" s={14} /> จองเลขนี้
+                <Ic n="star" s={14} /> Book Now 
               </button>
             )}
           </div>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {current.map(num => {
-            let s = 0; for (const c of num) s += parseInt(c); const hot = ((s * 7) % 41) >= 15;
-            return (
-              <div key={num} className="bg-white border border-neutral-200 hover:border-red-300 hover:shadow-md rounded-lg transition-all relative overflow-hidden group">
-                {hot && role === "member" && <div className="absolute top-2 left-2 flex items-center gap-1 bg-gradient-to-r from-orange-500 to-red-500 text-white px-2 py-1 rounded-full z-10"><Ic n="flame" s={10} /><span className="text-[9px] font-black">HOT</span></div>}
-                <button onClick={() => addToCart(num, 80, "Individual")} className="absolute top-2 right-2 p-1.5 text-neutral-400 hover:text-red-500 z-10 opacity-0 group-hover:opacity-100 transition-opacity"><Ic n="cart" s={14} /></button>
-                <div className="pt-3 pb-2 px-3 text-center border-b border-neutral-100"><p className="text-[9px] font-black text-red-400 uppercase tracking-widest">Thai Lottery</p></div>
-                <div className="py-3 px-3"><div className="bg-neutral-50 border border-neutral-200 rounded-md p-2"><p className="text-xl font-mono font-black tracking-widest text-center">{num}</p></div></div>
-                <div className="pb-2 px-3"><div className="bg-red-50 border border-red-200 rounded-md py-1.5"><p className="text-xs font-black text-red-500 text-center">฿80</p></div></div>
-              </div>
-            );
-          })}
+       {/* Loading state */}
+{stockList === null && (
+  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    {[...Array(8)].map((_, i) => (
+      <div key={i} className="bg-white border border-neutral-200 rounded-lg overflow-hidden animate-pulse">
+        <div className="h-8 bg-neutral-100 border-b border-neutral-100" />
+        <div className="p-3"><div className="h-10 bg-neutral-100 rounded-md" /></div>
+        <div className="px-3 pb-3"><div className="h-6 bg-red-50 rounded-md" /></div>
+      </div>
+    ))}
+  </div>
+)}
+
+{/* Error state */}
+{stockError && (
+  <div className="text-center py-10">
+    <p className="text-sm font-bold text-red-500">โหลดข้อมูลไม่สำเร็จ: {stockError}</p>
+  </div>
+)}
+
+{/* Empty state */}
+{stockList !== null && !stockError && current.length === 0 && (
+  <div className="text-center py-10">
+    <p className="text-3xl mb-2">🎟️</p>
+    <p className="font-bold text-neutral-600 text-sm">ไม่พบเลขที่ตรงกับการค้นหา</p>
+    <p className="text-xs text-neutral-400 mt-1">ลองเปลี่ยนเลขในช่องค้นหาหรือล้างตัวกรอง</p>
+  </div>
+)}
+
+{/* Ticket grid */}
+{stockList !== null && !stockError && current.length > 0 && (
+  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+    {current.map(num => {
+      const velocity = velocityMap[num];
+      const isHot = velocity === 'fast';
+      return (
+        <div key={num} className="bg-white border border-neutral-200 hover:border-red-300 hover:shadow-md rounded-lg transition-all relative overflow-hidden group">
+          {isHot && (
+            <div className="absolute top-2 left-2 flex items-center gap-1 bg-gradient-to-r from-orange-500 to-red-500 text-white px-2 py-1 rounded-full z-10">
+              <Ic n="flame" s={10} /><span className="text-[9px] font-black">HOT</span>
+            </div>
+          )}
+          <button
+            onClick={() => addToCart(num, 80, "Individual")}
+            className="absolute top-2 right-2 p-1.5 text-neutral-400 hover:text-red-500 z-10 opacity-0 group-hover:opacity-100 transition-opacity">
+            <Ic n="cart" s={14} />
+          </button>
+          <div className="pt-3 pb-2 px-3 text-center border-b border-neutral-100">
+            <p className="text-[9px] font-black text-red-400 uppercase tracking-widest">Thai Lottery</p>
+          </div>
+          <div className="py-3 px-3">
+            <div className="bg-neutral-50 border border-neutral-200 rounded-md p-2">
+              <p className="text-xl font-mono font-black tracking-widest text-center">{num}</p>
+            </div>
+          </div>
+          <div className="pb-2 px-3">
+            <div className="bg-red-50 border border-red-200 rounded-md py-1.5">
+              <p className="text-xs font-black text-red-500 text-center">฿80</p>
+            </div>
+          </div>
         </div>
+      );
+    })}
+  </div>
+)}
       </div>
 
-      {/* ── Bundle Sets — แสดงเฉพาะ All และ Hot ── */}
-      {tab !== "ai" && (
-      <div className="bg-neutral-50 rounded-2xl p-6 border border-neutral-200">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-5">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-red-600 to-red-700 rounded-xl flex items-center justify-center shadow-lg shadow-red-200">
-              <Ic n="pkg" s={20} c="text-white" />
-            </div>
-            <div>
-              <h2 className="text-xl font-black text-neutral-900">Bundle Sets</h2>
-              <p className="text-xs text-neutral-500">Buy more, save more • Up to 18% discount</p>
-            </div>
-          </div>
-          <div className="bg-green-100 border border-green-200 px-3 py-1.5 rounded-full">
-            <p className="text-xs font-black text-green-700">Limited Time Offer</p>
-          </div>
+      
+      {/* ── Bundle Sets ── */}
+{tab !== "ai" && (
+  <div className="bg-neutral-50 rounded-2xl p-6 border border-neutral-200">
+    {/* Header */}
+    <div className="flex items-center justify-between mb-5">
+      <div className="flex items-center gap-3">
+        <div className="w-10 h-10 bg-gradient-to-br from-red-600 to-red-700 rounded-xl flex items-center justify-center shadow-lg shadow-red-200">
+          <Ic n="pkg" s={20} c="text-white" />
         </div>
+        <div>
+          <h2 className="text-xl font-black text-neutral-900">Bundle Sets</h2>
+          <p className="text-xs text-neutral-500">🔥 Hot Number • 💰 Lucky Number</p>
+        </div>
+      </div>
+    </div>
 
-        {/* Premium Bundle — featured card */}
-        <div className="bg-white rounded-2xl border-2 border-purple-400 p-5 mb-5 relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-purple-50/50 to-pink-50/30 pointer-events-none" />
-          <div className="relative">
-            <div className="flex items-start justify-between mb-4">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="flex items-center gap-1.5 bg-gradient-to-r from-purple-600 to-purple-700 text-white text-[10px] font-black px-3 py-1.5 rounded-full">
-                  <Ic n="sparkles" s={11} /> MEMBERS EXCLUSIVE
-                </span>
-                <span className="flex items-center gap-1.5 bg-gradient-to-r from-orange-400 to-red-500 text-white text-[10px] font-black px-3 py-1.5 rounded-full">
-                  🔥 HOT NUMBERS
-                </span>
+    {/* Loading */}
+    {stockList === null && (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {[1,2,3].map(i => <div key={i} className="h-36 bg-neutral-100 rounded-2xl animate-pulse" />)}
+      </div>
+    )}
+
+    {/* Empty */}
+    {stockList !== null && allBundles.length === 0 && (
+      <div className="text-center py-10">
+        <p className="text-3xl mb-2">📦</p>
+        <p className="font-bold text-neutral-500 text-sm">ยังไม่มี bundle ในขณะนี้</p>
+        <p className="text-xs text-neutral-400 mt-1">ระบบจะสร้าง bundle อัตโนมัติเมื่อมีสต็อกเพียงพอ</p>
+      </div>
+    )}
+
+    {/* Bundle Grid */}
+    {stockList !== null && allBundles.length > 0 && (
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {allBundles.map(b => (
+          <div key={b.id} className={`bg-white rounded-2xl border-2 transition-all relative overflow-hidden hover:shadow-lg ${
+            b.best
+              ? b.type === 'upsell' ? 'border-orange-400' : 'border-green-400'
+              : 'border-neutral-200 hover:border-red-300'
+          }`}>
+            {/* Best badge */}
+            {b.best && (
+              <div className={`absolute top-0 right-0 bg-gradient-to-r ${b.badgeColor} text-white px-3 py-1 text-[10px] font-black rounded-bl-xl flex items-center gap-1`}>
+                ⭐ BEST VALUE
               </div>
-              <button
-                onClick={() => addToCart(PREMIUM_BUNDLE.tickets.join(", "), PREMIUM_BUNDLE.price, "Premium Bundle")}
-                className="flex items-center gap-2 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-500 hover:to-purple-600 text-white px-5 py-2.5 rounded-xl font-black text-sm shadow-lg shadow-purple-200 transition-all shrink-0">
-                <Ic n="cart" s={16} /> Add to Cart
-              </button>
-            </div>
-            <div className="flex items-baseline gap-3 mb-1">
-              <p className="text-4xl font-black text-purple-600">฿{PREMIUM_BUNDLE.price}</p>
-              <p className="text-lg text-neutral-400 line-through">฿{PREMIUM_BUNDLE.orig}</p>
-              <span className="bg-green-500 text-white text-xs font-black px-3 py-1 rounded-lg">SAVE {PREMIUM_BUNDLE.save}</span>
-            </div>
-            <p className="text-sm font-black text-neutral-800 mb-1">{PREMIUM_BUNDLE.label}</p>
-            <p className="text-xs text-neutral-500 mb-4">{PREMIUM_BUNDLE.desc}</p>
-            <div className="flex flex-wrap gap-2">
-              {PREMIUM_BUNDLE.tickets.map((t, i) => (
-                <div key={i} className="relative">
-                  <div className="absolute -top-2 left-1/2 -translate-x-1/2 z-10">
-                    <span className="flex items-center gap-0.5 bg-gradient-to-r from-orange-500 to-red-500 text-white text-[8px] font-black px-1.5 py-0.5 rounded-full whitespace-nowrap">
-                      🔥 HOT
+            )}
+
+            <div className="p-4">
+              {/* Type badge */}
+              <span className={`inline-flex items-center gap-1 bg-gradient-to-r ${b.badgeColor} text-white text-[10px] font-black px-2.5 py-1 rounded-full mb-3`}>
+                {b.badge}
+              </span>
+
+              {/* Price row */}
+              <div className="flex items-center justify-between mb-1">
+                <div className="flex items-baseline gap-2">
+                  <p className="text-2xl font-black text-red-600">฿{b.price}</p>
+                  <p className="text-sm text-neutral-400 line-through">฿{b.orig}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  {b.save && (
+                    <span className="bg-green-500 text-white text-[10px] font-black px-2 py-0.5 rounded-lg">
+                      SAVE {b.save}
                     </span>
-                  </div>
-                  <div className="bg-white border-2 border-orange-200 rounded-xl px-4 py-2.5 mt-1">
-                    <p className="text-sm font-mono font-black text-neutral-800">{t}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Regular Bundles Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {BUNDLES.map(b => (
-            <div key={b.id} className={`bg-white rounded-2xl border-2 transition-all relative overflow-hidden hover:shadow-lg ${b.best ? "border-red-500" : "border-neutral-200 hover:border-red-300"}`}>
-              {b.best && (
-                <div className="absolute top-0 right-0 bg-gradient-to-r from-yellow-400 to-orange-500 text-white px-3 py-1 text-[10px] font-black rounded-bl-xl flex items-center gap-1">
-                  ⭐ BEST
-                </div>
-              )}
-              <div className="p-4">
-                {/* Price row */}
-                <div className="flex items-center justify-between mb-1">
-                  <div className="flex items-baseline gap-2">
-                    <p className="text-2xl font-black text-red-600">฿{b.price}</p>
-                    <p className="text-sm text-neutral-400 line-through">฿{b.orig}</p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="bg-green-500 text-white text-[10px] font-black px-2 py-0.5 rounded-lg">SAVE {b.save}</span>
-                    <button
-                      onClick={() => addToCart(b.tickets.join(", "), b.price, b.label)}
-                      className="w-8 h-8 flex items-center justify-center text-neutral-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all">
-                      <Ic n="cart" s={18} />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Label */}
-                <p className="text-sm font-bold text-neutral-700 mb-3">{b.label}</p>
-
-                {/* Tickets */}
-                <div className="flex flex-wrap gap-1.5">
-                  {b.tickets.slice(0, 3).map((t, i) => (
-                    <div key={i} className="bg-neutral-50 border border-neutral-200 rounded-lg px-2.5 py-1">
-                      <p className="text-xs font-mono font-black text-neutral-700">{t}</p>
-                    </div>
-                  ))}
-                  {b.tickets.length > 3 && (
-                    <div className="bg-red-500 text-white rounded-lg px-2.5 py-1 flex items-center">
-                      <p className="text-xs font-black">+{b.tickets.length - 3}</p>
-                    </div>
                   )}
+                  <button
+                    onClick={() => addToCart(b.tickets.join(", "), b.price, b.label)}
+                    className="w-8 h-8 flex items-center justify-center text-neutral-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all">
+                    <Ic n="cart" s={18} />
+                  </button>
                 </div>
               </div>
+
+              {/* Label + desc */}
+              <p className="text-sm font-bold text-neutral-700 mb-0.5">{b.label}</p>
+              <p className="text-xs text-neutral-400 mb-3">{b.desc}</p>
+
+              {/* Ticket chips */}
+              <div className="flex flex-wrap gap-1.5">
+                {b.tickets.slice(0, 3).map((t, i) => (
+                  <div key={i} className={`border rounded-lg px-2.5 py-1 ${
+                    b.type === 'upsell'
+                      ? 'bg-orange-50 border-orange-200'
+                      : 'bg-green-50 border-green-200'
+                  }`}>
+                    <p className="text-xs font-mono font-black text-neutral-700">{t}</p>
+                  </div>
+                ))}
+                {b.tickets.length > 3 && (
+                  <div className="bg-neutral-100 border border-neutral-200 rounded-lg px-2.5 py-1 flex items-center">
+                    <p className="text-xs font-black text-neutral-500">+{b.tickets.length - 3}</p>
+                  </div>
+                )}
+              </div>
             </div>
-          ))}
-        </div>
+          </div>
+        ))}
       </div>
-      )}
+    )}
+  </div>
+)}
 
       {/* AI Dream-to-Number — แสดงเฉพาะ All และ AI */}
       {tab !== "hot" && <AIDreamSection addToCart={addToCart} role={role} />}
@@ -1317,8 +1637,9 @@ function PageMarketplace({ addToCart, role, onConfirmReservation }) {
           }}
         />
       )}
-      {showCheck && <CheckPrizeModal onClose={() => setShowCheck(false)} />}
+      {showCheck && <CheckPrizeModal onClose={() => setShowCheck(false)} latestDraw={latestDraw} />}
       {showReserve && <ReserveModal onClose={() => setShowReserve(false)} boxes={boxes} pattern={boxes.map((b,i) => b || "_").join("")} onConfirm={onConfirmReservation} />}
+      {showBuyAgain && <BuyAgainModal onClose={() => setShowBuyAgain(false)} addToCart={addToCart} />}
     </div>
   );
 }
@@ -1375,10 +1696,7 @@ function PageSocial({ addToCart, cart }) {
   const [showModal, setShowModal] = useState(false);
   const [addedToCart, setAddedToCart] = useState(null);
 
-  useEffect(() => {
-    const id = setInterval(() => setTickerIdx(i => (i + 1) % LIVE_TICKER.length), 4000);
-    return () => clearInterval(id);
-  }, []);
+
 
   const posts = filterNet === "All" ? SOCIAL_TRENDS_EXTENDED : SOCIAL_TRENDS_EXTENDED.filter(p => p.network === filterNet);
   const inCart = num => cart.some(i => i.number === num);
@@ -1733,26 +2051,81 @@ function PageAutoPlay() {
 
 function PageHistory() {
   const [selected, setSelected] = useState(0);
+  const [draws, setDraws] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const MONTH_MAP = { Jan:"มกราคม", Feb:"กุมภาพันธ์", Mar:"มีนาคม", Apr:"เมษายน",
+                      May:"พฤษภาคม", Jun:"มิถุนายน", Jul:"กรกฎาคม", Aug:"สิงหาคม",
+                      Sep:"กันยายน", Oct:"ตุลาคม", Nov:"พฤศจิกายน", Dec:"ธันวาคม" };
+  const MM_TO_SHORT = { "01":"Jan","02":"Feb","03":"Mar","04":"Apr","05":"May","06":"Jun",
+                        "07":"Jul","08":"Aug","09":"Sep","10":"Oct","11":"Nov","12":"Dec" };
+
+  const [fetchError, setFetchError] = useState(null);
+
+  useEffect(() => {
+    async function fetchDraws() {
+      setLoading(true);
+      setFetchError(null);
+      try {
+        const { data, error } = await supabase
+          .from("history_prize_1")
+          .select("*");
+        if (error) throw error;
+        console.log("history_prize_1 rows:", data?.length, data?.[0]);
+        // sort ฝั่ง client
+        const sorted = (data ?? []).sort((a, b) => {
+          const da = new Date(`${a.yyyy}-${a.mm}-${a.dd}`);
+          const db = new Date(`${b.yyyy}-${b.mm}-${b.dd}`);
+          return db - da;
+        });
+        const mapped = sorted.map(row => {
+          const mon = MM_TO_SHORT[row.mm] || row.mm;
+          const day = parseInt(row.dd);
+          const yr  = row.yyyy;
+          return {
+            date:            `${mon} ${day}, ${yr}`,
+            drawId:          `งวด ${row.round === "1" ? "1" : "2"} — ${mon} ${yr}`,
+            prizePool:       "฿60M",
+            firstPrize:      row.prize_1st        || "",
+            twoDigits:       row.prize_2digit_top    || "",
+            twoDigitsBottom: row.prize_2digit_bottom || "",
+            threeDigitTop:   row.prize_3digit_top    || "",
+            threeDigits: [
+              row.prize_3digit_front,
+              row.prize_3digit_front2,
+              row.prize_3digit_back,
+              row.prize_3digit_back2,
+            ].filter(Boolean),
+            _dd: row.dd, _mm: row.mm, _yyyy: row.yyyy,
+          };
+        });
+        setDraws(mapped);
+      } catch (err) {
+        console.error("PageHistory fetch error:", err);
+        setFetchError(err.message || "โหลดข้อมูลไม่สำเร็จ");
+      } finally {
+        setLoading(false);
+      }
+    }
+    fetchDraws();
+  }, []);
 
   // ── Filter state ──
   const [filterYear,  setFilterYear]  = useState("all");
   const [filterMonth, setFilterMonth] = useState("all");
   const [filterDraw,  setFilterDraw]  = useState("all"); // "all" | "1" | "16"
 
-  // Derive available years & months from data
-  const allYears  = [...new Set(HISTORICAL_DRAWS.map(d => d.date.split(", ")[1]))].sort((a,b) => b-a);
-  const MONTH_MAP = { Jan:"มกราคม", Feb:"กุมภาพันธ์", Mar:"มีนาคม", Apr:"เมษายน",
-                      May:"พฤษภาคม", Jun:"มิถุนายน", Jul:"กรกฎาคม", Aug:"สิงหาคม",
-                      Sep:"กันยายน", Oct:"ตุลาคม", Nov:"พฤศจิกายน", Dec:"ธันวาคม" };
-  const allMonths = [...new Set(HISTORICAL_DRAWS.map(d => d.date.split(" ")[0]))];
+  // Derive available years & months from fetched data
+  const allYears  = [...new Set(draws.map(d => d._yyyy))].sort((a,b) => b - a);
+  const MONTH_ORDER = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const allMonths = [...new Set(draws.map(d => MM_TO_SHORT[d._mm] || d._mm))]
+    .sort((a, b) => MONTH_ORDER.indexOf(a) - MONTH_ORDER.indexOf(b));
 
   // Apply filters
-  const filtered = HISTORICAL_DRAWS.filter(d => {
-    const [mon, dayStr, yr] = d.date.replace(",","").split(" ");
-    const day = parseInt(dayStr);
-    if (filterYear  !== "all" && yr  !== filterYear)  return false;
-    if (filterMonth !== "all" && mon !== filterMonth)  return false;
-    if (filterDraw  !== "all" && day.toString() !== filterDraw) return false;
+  const filtered = draws.filter(d => {
+    if (filterYear  !== "all" && d._yyyy !== filterYear) return false;
+    if (filterMonth !== "all" && (MM_TO_SHORT[d._mm] || d._mm) !== filterMonth) return false;
+    if (filterDraw  !== "all" && parseInt(d._dd).toString() !== filterDraw) return false;
     return true;
   });
 
@@ -1761,6 +2134,25 @@ function PageHistory() {
   function resetFilters() {
     setFilterYear("all"); setFilterMonth("all"); setFilterDraw("all");
   }
+
+  if (loading) return (
+    <div className="flex items-center justify-center py-32">
+      <div className="flex flex-col items-center gap-3">
+        <div className="w-10 h-10 border-4 border-red-600 border-t-transparent rounded-full animate-spin" />
+        <p className="text-sm font-bold text-neutral-400">กำลังโหลดผลรางวัล...</p>
+      </div>
+    </div>
+  );
+
+  if (fetchError) return (
+    <div className="flex items-center justify-center py-32">
+      <div className="flex flex-col items-center gap-3 text-center">
+        <Ic n="info" s={40} c="text-red-300 mx-auto" />
+        <p className="font-bold text-neutral-600">โหลดข้อมูลไม่สำเร็จ</p>
+        <p className="text-xs text-neutral-400 font-mono bg-neutral-100 px-3 py-1 rounded-lg">{fetchError}</p>
+      </div>
+    </div>
+  );
 
   return (
     <div className="space-y-8">
@@ -1773,7 +2165,7 @@ function PageHistory() {
             <Ic n="trophy" s={16} c="text-red-600" />
             <p className="text-[10px] font-black uppercase tracking-wider text-neutral-500 whitespace-nowrap">Recent Draws</p>
           </div>
-          {HISTORICAL_DRAWS.slice(0, 5).map((draw, i) => (
+          {draws.slice(0, 5).map((draw, i) => (
             <button key={i} onClick={() => setSelected(i)}
               className={`px-3 py-2 rounded-xl transition-all shrink-0 text-left ${selected === i ? "bg-red-600 text-white shadow-lg shadow-red-100" : "bg-neutral-100 hover:bg-neutral-200 text-neutral-700"}`}>
               <p className="text-[9px] font-bold uppercase opacity-70">{draw.drawId}</p>
@@ -1783,8 +2175,8 @@ function PageHistory() {
         </div>
 
         {/* Result detail — same layout as Marketplace hero, white theme */}
-        {(() => {
-          const draw = HISTORICAL_DRAWS[selected];
+        {draws.length > 0 && (() => {
+          const draw = draws[selected] || draws[0];
           return (
             <div className="px-6 py-5 flex items-center gap-4 flex-wrap lg:flex-nowrap">
               {/* Calendar + draw info */}
@@ -1981,71 +2373,6 @@ function PageHistory() {
     </div>
   );
 }
-
-// ── INSIGHTS DATA ──
-const WIN_HISTORY_DATA = [
-  { month: "Jan", wins: 20 }, { month: "Feb", wins: 45 }, { month: "Mar", wins: 30 },
-  { month: "Apr", wins: 85 }, { month: "May", wins: 40 }, { month: "Jun", wins: 60 },
-];
-const NUMBER_FREQUENCY = [
-  { num: "12", count: 18 }, { num: "33", count: 14 }, { num: "05", count: 12 },
-  { num: "41", count: 11 }, { num: "24", count: 9  }, { num: "09", count: 7  },
-];
-const SPENDING_TRENDS = [
-  { month: "Jan", spent: 2400, won: 1800 }, { month: "Feb", spent: 3200, won: 4500 },
-  { month: "Mar", spent: 2800, won: 3000 }, { month: "Apr", spent: 3600, won: 8500 },
-  { month: "May", spent: 2600, won: 4000 }, { month: "Jun", spent: 3400, won: 6000 },
-];
-const PURCHASE_BREAKDOWN = [
-  { name: "Hot Numbers",   value: 960,  percentage: 32 },
-  { name: "Statistical",   value: 720,  percentage: 24 },
-  { name: "AI Smart Pick", value: 840,  percentage: 28 },
-  { name: "Dream Numbers", value: 480,  percentage: 16 },
-];
-const PIE_COLORS = ["#ef4444", "#f97316", "#f59e0b", "#ec4899"];
-const DIGIT_ANALYSIS = [
-  { digit: "0", frequency: 12, wins: 3 }, { digit: "1", frequency: 18, wins: 5 },
-  { digit: "2", frequency: 24, wins: 8 }, { digit: "3", frequency: 15, wins: 4 },
-  { digit: "4", frequency: 14, wins: 3 }, { digit: "5", frequency: 20, wins: 6 },
-  { digit: "6", frequency: 11, wins: 2 }, { digit: "7", frequency: 16, wins: 4 },
-  { digit: "8", frequency: 19, wins: 5 }, { digit: "9", frequency: 13, wins: 3 },
-];
-const PATTERN_DATA = [
-  { category: "Hot Numbers", score: 85 }, { category: "Statistical", score: 72 },
-  { category: "AI Smart",    score: 90 }, { category: "Dream Numbers", score: 45 },
-  { category: "Random Pick", score: 35 },
-];
-const RECENT_ACTIVITIES = [
-  { date: "Mar 16, 2026", type: "win",      title: "Won 2-Digit Prize",          amount: "฿2,000",  numbers: "23, 45, 67" },
-  { date: "Mar 15, 2026", type: "purchase", title: "Purchased AI Smart Pick",    amount: "฿240",    numbers: "123456, 789012" },
-  { date: "Mar 10, 2026", type: "win",      title: "Won 3-Digit Back Prize",     amount: "฿4,000",  numbers: "456" },
-  { date: "Mar 8, 2026",  type: "purchase", title: "Reserved Hot Numbers",       amount: "฿320",    numbers: "112233, 445566" },
-];
-const WIN_PROJECTION = [
-  { draw: "Feb 1",  actual: 2000, projected: null, lower: null,  upper: null  },
-  { draw: "Feb 16", actual: 0,    projected: null, lower: null,  upper: null  },
-  { draw: "Mar 1",  actual: 4000, projected: null, lower: null,  upper: null  },
-  { draw: "Mar 16", actual: 2000, projected: null, lower: null,  upper: null  },
-  { draw: "Apr 1",  actual: null, projected: 3500, lower: 1500,  upper: 6000  },
-  { draw: "Apr 16", actual: null, projected: 4200, lower: 2000,  upper: 7500  },
-  { draw: "May 1",  actual: null, projected: 3800, lower: 1800,  upper: 6500  },
-  { draw: "May 16", actual: null, projected: 5000, lower: 2500,  upper: 8500  },
-];
-const WATERFALL_DATA = [
-  { name: "Start Balance",    value: 0,      displayValue: 5000,  color: "#3b82f6", isTotal: true  },
-  { name: "Ticket Purchases", value: -18000, displayValue: 18000, color: "#ef4444", isTotal: false },
-  { name: "1st Prize Wins",   value: 20000,  displayValue: 20000, color: "#10b981", isTotal: false },
-  { name: "2-Digit Wins",     value: 12000,  displayValue: 12000, color: "#10b981", isTotal: false },
-  { name: "3-Digit Wins",     value: 10500,  displayValue: 10500, color: "#10b981", isTotal: false },
-  { name: "Platform Fees",    value: -5000,  displayValue: 5000,  color: "#f97316", isTotal: false },
-  { name: "Net Profit",       value: 0,      displayValue: 24500, color: "#10b981", isTotal: true  },
-];
-const INSIGHTS_CAT_PERF = [
-  { type: "Hot Numbers",      buys: 42, wins: 8,  rate: "19%", prize: "฿12,400" },
-  { type: "Statistical Picks",buys: 35, wins: 6,  rate: "17%", prize: "฿9,200"  },
-  { type: "AI Smart Pick",    buys: 48, wins: 12, rate: "25%", prize: "฿18,600" },
-  { type: "Dream Numbers",    buys: 22, wins: 2,  rate: "9%",  prize: "฿2,300"  },
-];
 
 import {
   AreaChart, Area, BarChart, Bar, LineChart, Line,
@@ -2341,339 +2668,14 @@ function FavoriteNumbersSection({ favs, setFavs, toggleFavAutoPlay }) {
   );
 }
 
-function PageInsights({ favs, setFavs, toggleFavAutoPlay }) {
-  const [timeFilter, setTimeFilter] = useState("6months");
-  const stats = timeFilter === "lifetime"
-    ? { totalTickets: 342, totalSpent: 42000, totalWins: 98500, roi: "+134%", memberSince: "January 2024" }
-    : { totalTickets: 147, totalSpent: 18000, totalWins: 42500, roi: "+136%", memberSince: "January 2025" };
-
-  return (
-    <div className="space-y-4">
-
-      {/* ── Header ── */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-serif text-red-700">Personal Insights</h2>
-          <p className="text-neutral-500 text-sm mt-0.5">Comprehensive analytics of your lottery journey</p>
-        </div>
-        <div className="flex items-center gap-2 bg-white p-1 rounded-xl border border-neutral-200 shadow-sm">
-          {["6months", "lifetime"].map(f => (
-            <button key={f} onClick={() => setTimeFilter(f)}
-              className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${timeFilter === f ? "bg-red-600 text-white shadow-md shadow-red-200" : "text-neutral-400 hover:text-neutral-600"}`}>
-              {f === "6months" ? "6 Months" : "Lifetime"}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* ── Member Profile Banner ── */}
-      <div className="bg-gradient-to-br from-red-600 to-red-700 rounded-xl p-4 text-white shadow-lg">
-        <div className="flex items-start justify-between mb-3">
-          <div>
-            <p className="text-red-200 text-[10px] font-bold uppercase tracking-widest mb-0.5">Member Since</p>
-            <h3 className="text-lg font-black">{stats.memberSince}</h3>
-          </div>
-          <div className="bg-white/20 rounded-lg px-2.5 py-1 flex items-center gap-1.5">
-            <Ic n="star" s={14} c="text-yellow-300" />
-            <span className="font-black text-xs">Gold Tier</span>
-          </div>
-        </div>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-          {[
-            { icon: "pkg",      label: "Total Tickets", val: stats.totalTickets },
-            { icon: "dollar",   label: "Total Spent",   val: "฿" + stats.totalSpent.toLocaleString() },
-            { icon: "trophy",   label: "Total Wins",    val: "฿" + stats.totalWins.toLocaleString() },
-            { icon: "trending", label: "ROI",           val: stats.roi, green: true },
-          ].map(c => (
-            <div key={c.label} className="bg-white/10 rounded-lg p-2.5">
-              <div className="flex items-center gap-1 mb-0.5">
-                <Ic n={c.icon} s={12} c="text-red-200" />
-                <p className="text-[9px] font-bold text-red-200 uppercase">{c.label}</p>
-              </div>
-              <p className={`text-lg font-black ${c.green ? "text-green-300" : ""}`}>{c.val}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* ── Favorite Numbers ── */}
-      <FavoriteNumbersSection favs={favs} setFavs={setFavs} toggleFavAutoPlay={toggleFavAutoPlay} />
-
-      {/* ── Spending vs Winnings (Line Chart) ── */}
-      <div className="bg-white border border-neutral-200 rounded-lg p-3 shadow-sm">
-        <div className="flex items-center justify-between mb-3">
-          <div>
-            <h3 className="font-bold text-sm">Spending vs Winnings</h3>
-            <p className="text-[9px] text-neutral-400 mt-0.5">Monthly investment and returns comparison</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-red-500" /><span className="text-[9px] font-bold text-neutral-500">Winnings</span></div>
-            <div className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-neutral-300" /><span className="text-[9px] font-bold text-neutral-500">Spending</span></div>
-          </div>
-        </div>
-        <ResponsiveContainer width="100%" height={160}>
-          <LineChart data={SPENDING_TRENDS} margin={{ top: 5, right: 5, left: -20, bottom: 0 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
-            <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#666", fontWeight: 600 }} dy={5} />
-            <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 10, fill: "#999" }} />
-            <Tooltip contentStyle={{ borderRadius: "8px", border: "none", boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1)", fontSize: "11px" }} />
-            <Line type="monotone" dataKey="spent" stroke="#d4d4d4" strokeWidth={2} dot={{ fill: "#d4d4d4", r: 3 }} />
-            <Line type="monotone" dataKey="won"   stroke="#ef4444" strokeWidth={2} dot={{ fill: "#ef4444", r: 3 }} />
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
-
-      {/* ── Win Projection ── */}
-      <div className="bg-white border border-neutral-200 rounded-lg p-3 shadow-sm">
-        <div className="flex items-center justify-between mb-3">
-          <div>
-            <h3 className="font-bold text-sm">Win Projection Analysis</h3>
-            <p className="text-[9px] text-neutral-400 mt-0.5">AI-powered prediction of potential wins</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-green-600" /><span className="text-[9px] font-bold text-neutral-500">Actual</span></div>
-            <div className="flex items-center gap-1"><div className="w-2 h-2 rounded-full bg-purple-500" /><span className="text-[9px] font-bold text-neutral-500">Projected</span></div>
-          </div>
-        </div>
-        <ResponsiveContainer width="100%" height={180}>
-          <AreaChart data={WIN_PROJECTION} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
-            <defs>
-              <linearGradient id="colorActual"    x1="0" y1="0" x2="0" y2="1"><stop offset="5%"  stopColor="#16a34a" stopOpacity={0.3} /><stop offset="95%" stopColor="#16a34a" stopOpacity={0} /></linearGradient>
-              <linearGradient id="colorProjected" x1="0" y1="0" x2="0" y2="1"><stop offset="5%"  stopColor="#a855f7" stopOpacity={0.3} /><stop offset="95%" stopColor="#a855f7" stopOpacity={0} /></linearGradient>
-              <linearGradient id="colorRange"     x1="0" y1="0" x2="0" y2="1"><stop offset="5%"  stopColor="#c084fc" stopOpacity={0.2} /><stop offset="95%" stopColor="#c084fc" stopOpacity={0.05} /></linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
-            <XAxis dataKey="draw" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#666", fontWeight: 600 }} dy={5} />
-            <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 9, fill: "#999" }} />
-            <Tooltip contentStyle={{ borderRadius: "8px", border: "none", boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1)", fontSize: "11px" }} />
-            <Area type="monotone" dataKey="upper"     stroke="none"    fill="url(#colorRange)"     fillOpacity={1} />
-            <Area type="monotone" dataKey="lower"     stroke="none"    fill="#fff"                 fillOpacity={1} />
-            <Area type="monotone" dataKey="actual"    stroke="#16a34a" strokeWidth={2} fill="url(#colorActual)"    dot={{ fill: "#16a34a", r: 3, strokeWidth: 0 }} activeDot={{ r: 5 }} />
-            <Area type="monotone" dataKey="projected" stroke="#a855f7" strokeWidth={2} strokeDasharray="4 4" fill="url(#colorProjected)" dot={{ fill: "#a855f7", r: 3, strokeWidth: 0 }} activeDot={{ r: 5 }} />
-          </AreaChart>
-        </ResponsiveContainer>
-        <div className="mt-3 bg-purple-50 border border-purple-100 rounded-lg p-2.5 flex items-start gap-2">
-          <Ic n="search" s={14} c="text-purple-600 shrink-0 mt-0.5" />
-          <div>
-            <p className="text-[9px] font-bold text-purple-900 mb-0.5">💡 AI Prediction Insight</p>
-            <p className="text-[10px] text-purple-700 leading-snug">AI predicts <span className="font-black">avg ฿4,125/draw</span>. Statistical + AI Smart Pick strategies increase win probability.</p>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Financial Waterfall ── */}
-      <div className="bg-white border border-neutral-200 rounded-lg p-3 shadow-sm">
-        <div className="flex items-center justify-between mb-3">
-          <div>
-            <h3 className="font-bold text-sm">Financial Bridge Analysis</h3>
-            <p className="text-[9px] text-neutral-400 mt-0.5">Step-by-step ROI breakdown</p>
-          </div>
-          <div className="bg-gradient-to-r from-blue-50 to-green-50 border border-blue-200 rounded-lg px-2.5 py-1">
-            <p className="text-[10px] font-black text-green-700">Net: ฿24,500</p>
-          </div>
-        </div>
-        <ResponsiveContainer width="100%" height={220}>
-          <BarChart data={WATERFALL_DATA} margin={{ top: 15, right: 10, left: 0, bottom: 30 }}>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
-            <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fontSize: 8, fill: "#666" }} angle={-12} textAnchor="end" height={60} />
-            <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 9, fill: "#999" }} />
-            <Tooltip contentStyle={{ borderRadius: "8px", border: "none", boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1)", fontSize: "11px" }} />
-            <Bar dataKey="start"        stackId="a" fill="transparent" />
-            <Bar dataKey="displayValue" stackId="a" radius={[3, 3, 0, 0]}>
-              {WATERFALL_DATA.map((entry, i) => <Cell key={i} fill={entry.color} opacity={entry.isTotal ? 0.9 : 0.8} />)}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-        <div className="mt-3 grid grid-cols-2 md:grid-cols-4 gap-2">
-          {[
-            { color: "bg-blue-500",  bg: "bg-blue-50  border-blue-100",  label: "Start",    val: "฿5k",  valColor: "text-neutral-900" },
-            { color: "bg-red-500",   bg: "bg-red-50   border-red-100",   label: "Expenses", val: "-฿23k", valColor: "text-red-600" },
-            { color: "bg-green-500", bg: "bg-green-50 border-green-100", label: "Winnings", val: "+฿42.5k",valColor: "text-green-600" },
-            { color: "bg-green-500", bg: "bg-green-50 border-green-100", label: "Net",      val: "฿24.5k", valColor: "text-green-700", icon: "trophy" },
-          ].map((c, i) => (
-            <div key={i} className={`flex items-center gap-1.5 border rounded-lg p-1.5 ${c.bg}`}>
-              {c.icon ? <Ic n={c.icon} s={10} c="text-green-600" /> : <div className={`w-2.5 h-2.5 rounded ${c.color}`} />}
-              <div>
-                <p className="text-[8px] text-neutral-500 uppercase font-bold">{c.label}</p>
-                <p className={`text-[10px] font-black ${c.valColor}`}>{c.val}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* ── Ticket Category Matrix ── */}
-      <div className="bg-white border border-neutral-200 rounded-2xl overflow-hidden shadow-sm">
-        <div className="p-6 border-b border-neutral-100 flex items-center justify-between">
-          <h3 className="font-bold text-lg">Ticket Category Matrix</h3>
-          <span className="text-xs font-bold text-red-600 bg-red-50 px-2 py-1 rounded-full uppercase tracking-wider">Historical Efficiency</span>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-neutral-50/50">
-                {["Category Type","Total Buys","Wins","Win Rate","Total Returns"].map((h, i) => (
-                  <th key={h} className={`px-6 py-4 text-[10px] font-black uppercase tracking-widest text-neutral-400 ${i===1||i===2||i===3?"text-center":i===4?"text-right":""}`}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-100">
-              {INSIGHTS_CAT_PERF.map((row, i) => (
-                <tr key={i} className="hover:bg-red-50/20 transition-colors">
-                  <td className="px-6 py-4"><span className="text-sm font-bold text-neutral-800">{row.type}</span></td>
-                  <td className="px-6 py-4 text-center text-sm font-medium text-neutral-500">{row.buys}</td>
-                  <td className="px-6 py-4 text-center"><span className={`text-sm font-bold ${row.wins > 0 ? "text-green-600" : "text-neutral-400"}`}>{row.wins}</span></td>
-                  <td className="px-6 py-4 text-center">
-                    <div className="flex items-center justify-center gap-2">
-                      <div className="w-16 h-1.5 bg-neutral-100 rounded-full overflow-hidden"><div className="h-full bg-red-500 rounded-full" style={{ width: row.rate }} /></div>
-                      <span className="text-[10px] font-black text-neutral-600 w-8">{row.rate}</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 text-right"><span className="text-sm font-black text-neutral-900">{row.prize}</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* ── Pie + Radar ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Pie — Purchase Distribution */}
-        <div className="bg-white border border-neutral-200 rounded-xl p-5 shadow-sm">
-          <div className="mb-5">
-            <h3 className="font-bold text-base">Purchase Distribution</h3>
-            <p className="text-[10px] text-neutral-400 mt-0.5">Spending by selection strategy</p>
-          </div>
-          <div className="flex items-center justify-center">
-            <ResponsiveContainer width={220} height={220}>
-              <PieChart>
-                <Pie data={PURCHASE_BREAKDOWN} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={4} dataKey="value">
-                  {PURCHASE_BREAKDOWN.map((_, i) => <Cell key={i} fill={PIE_COLORS[i]} />)}
-                </Pie>
-                <Tooltip contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1)", fontSize: "12px" }} />
-              </PieChart>
-            </ResponsiveContainer>
-          </div>
-          <div className="grid grid-cols-2 gap-2 mt-4">
-            {PURCHASE_BREAKDOWN.map((item, i) => (
-              <div key={item.name} className="flex items-center gap-1.5">
-                <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: PIE_COLORS[i] }} />
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-bold text-neutral-700 truncate">{item.name}</p>
-                  <p className="text-[10px] text-neutral-400">฿{item.value} ({item.percentage}%)</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Radar — Strategy Preference */}
-        <div className="bg-white border border-neutral-200 rounded-xl p-5 shadow-sm">
-          <div className="mb-5">
-            <h3 className="font-bold text-base">Strategy Preference</h3>
-            <p className="text-[10px] text-neutral-400 mt-0.5">Your ticket selection patterns</p>
-          </div>
-          <ResponsiveContainer width="100%" height={240}>
-            <RadarChart data={PATTERN_DATA}>
-              <PolarGrid stroke="#e5e5e5" />
-              <PolarAngleAxis dataKey="category" tick={{ fontSize: 10, fill: "#666" }} />
-              <PolarRadiusAxis angle={90} domain={[0, 100]} tick={{ fontSize: 9 }} />
-              <Radar name="Preference" dataKey="score" stroke="#ef4444" fill="#ef4444" fillOpacity={0.5} strokeWidth={2} />
-              <Tooltip contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1)", fontSize: "12px" }} />
-            </RadarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      {/* ── Lucky Digit Heatmap + Favorite Numbers ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Digit Heatmap */}
-        <div className="bg-white border border-neutral-200 rounded-xl p-5 shadow-sm">
-          <div className="mb-4">
-            <h3 className="font-bold text-base">Lucky Digit Analysis</h3>
-            <p className="text-[10px] text-neutral-400 mt-0.5">Win frequency by individual digit (0-9)</p>
-          </div>
-          <div className="grid grid-cols-5 gap-2">
-            {DIGIT_ANALYSIS.map(item => {
-              const rate = item.wins / item.frequency;
-              const intensity = Math.min(rate * 200, 100);
-              return (
-                <div key={item.digit}
-                  className="aspect-square rounded-lg flex flex-col items-center justify-center border-2 transition-all hover:scale-105 cursor-pointer"
-                  style={{ backgroundColor: `rgba(239,68,68,${intensity/100})`, borderColor: intensity > 30 ? "#ef4444" : "#e5e5e5" }}>
-                  <p className="text-xl font-black" style={{ color: intensity > 50 ? "#fff" : "#000" }}>{item.digit}</p>
-                  <p className="text-[10px] font-bold mt-0.5" style={{ color: intensity > 50 ? "#fecaca" : "#737373" }}>{item.wins}/{item.frequency}</p>
-                </div>
-              );
-            })}
-          </div>
-          <div className="mt-4 bg-red-50 border border-red-100 rounded-lg p-3">
-            <p className="text-[10px] font-bold text-red-900 mb-0.5">🔥 Hot Digits</p>
-            <p className="text-xs text-red-700">Digits <span className="font-black">2, 5, 8</span> appear most frequently in your wins</p>
-          </div>
-        </div>
-
-        {/* Most Purchased Numbers */}
-        <div className="bg-white border border-neutral-200 rounded-xl p-5 shadow-sm">
-          <div className="mb-5">
-            <h3 className="font-bold text-base">Most Purchased Numbers</h3>
-            <p className="text-[10px] text-neutral-400 mt-0.5">Your go-to number combinations</p>
-          </div>
-          <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={NUMBER_FREQUENCY} layout="vertical" margin={{ left: 10, right: 10, bottom: 0, top: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#f0f0f0" />
-              <XAxis type="number" hide />
-              <YAxis dataKey="num" type="category" axisLine={false} tickLine={false} tick={{ fontSize: 13, fontWeight: "bold", fill: "#333" }} />
-              <Tooltip cursor={{ fill: "#fef2f2" }} contentStyle={{ borderRadius: "12px", border: "none", boxShadow: "0 10px 15px -3px rgba(0,0,0,0.1)", fontSize: "12px" }} />
-              <Bar dataKey="count" fill="#ef4444" radius={[0, 6, 6, 0]} barSize={20}>
-                {NUMBER_FREQUENCY.map((_, i) => <Cell key={i} fill="#ef4444" fillOpacity={1 - i * 0.12} />)}
-              </Bar>
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      {/* ── Recent Activity ── */}
-      <div className="bg-white border border-neutral-200 rounded-xl p-5 shadow-sm">
-        <div className="mb-4">
-          <h3 className="font-bold text-base">Recent Activity</h3>
-          <p className="text-[10px] text-neutral-400 mt-0.5">Your latest purchases and wins</p>
-        </div>
-        <div className="space-y-3">
-          {RECENT_ACTIVITIES.map((a, i) => (
-            <div key={i} className="flex items-center gap-3 p-3 rounded-lg border border-neutral-100 hover:bg-neutral-50 transition-colors">
-              <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${a.type === "win" ? "bg-green-100" : "bg-blue-100"}`}>
-                <Ic n={a.type === "win" ? "trophy" : "cart"} s={18} c={a.type === "win" ? "text-green-600" : "text-blue-600"} />
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-0.5">
-                  <p className="font-bold text-xs text-neutral-900">{a.title}</p>
-                  <span className={`text-[10px] font-black ${a.type === "win" ? "text-green-600" : "text-blue-600"}`}>{a.amount}</span>
-                </div>
-                <p className="text-[10px] text-neutral-500">Numbers: {a.numbers}</p>
-              </div>
-              <p className="text-[10px] font-medium text-neutral-400">{a.date}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* ── AI Recommendation ── */}
-      <div className="bg-gradient-to-br from-red-600 to-red-700 rounded-2xl p-6 text-white flex items-start gap-5 shadow-xl shadow-red-100">
-        <div className="bg-white/20 p-3 rounded-xl shrink-0"><Ic n="sparkles" s={20} c="text-white" /></div>
-        <div>
-          <h4 className="font-black text-red-200 mb-1.5 uppercase tracking-widest text-[10px]">AI Recommendation</h4>
-          <h5 className="text-lg font-bold mb-1.5">Optimal Budget Allocation</h5>
-          <p className="text-xs text-red-100/80 leading-relaxed">
-            Based on your winning patterns, consider allocating <span className="font-bold text-white">40% AI Smart Pick</span> and <span className="font-bold text-white">30% Statistical</span> for the next draw to maximize ROI potential.
-          </p>
-        </div>
-      </div>
-
-    </div>
-  );
-}
+// ── FAST MOVERS (คำนวณจากข้อมูลจริงใน lottery_stock) ──
+const FAST_MOVERS = [
+  { id:1, number:"200388", stock:0, sold:1, velocity:"fast", price:80, daysInStock:3, trend:"+100%", profit:80 },
+  { id:2, number:"111111", stock:0, sold:1, velocity:"fast", price:80, daysInStock:3, trend:"+100%", profit:80 },
+  { id:3, number:"200517", stock:0, sold:1, velocity:"fast", price:80, daysInStock:3, trend:"+100%", profit:80 },
+  { id:4, number:"200350", stock:0, sold:1, velocity:"fast", price:80, daysInStock:3, trend:"+100%", profit:80 },
+  { id:5, number:"200217", stock:0, sold:1, velocity:"fast", price:80, daysInStock:3, trend:"+100%", profit:80 },
+];
 
 // ── DETAILED INVENTORY DATA ──
 const DETAILED_INVENTORY = [
@@ -2705,13 +2707,82 @@ const AI_INSIGHTS = [
 ];
 
 const SUGGESTED_QUESTIONS = [
-  "Which numbers are selling fastest today?",
-  "What's my best-selling ticket category?",
-  "Show me inventory that needs restocking",
-  "How should I bundle slow-moving tickets?",
+  "ช่วยคิดประโยคขายเลข 89 สไตล์สายมู",
+  "ช่วยทำแคปชัน Facebook สำหรับเลขสวย",
+  "ช่วยเขียนข้อความเร่งตัดสินใจซื้อหวย",
+  "ช่วยคิดคีย์เวิร์ด TikTok ขายเลขให้ดัง",
 ];
 
 function PageInventory() {
+  // 1. สร้าง State สำหรับเก็บข้อมูลล็อตเตอรี่จากฐานข้อมูล และสถานะการโหลด
+  const [lotteryStock, setLotteryStock] = useState([]);
+  const [isLoadingStock, setIsLoadingStock] = useState(true);
+
+
+  // 2. ดึงข้อมูลจาก lottery_stock โดยตรง แล้วคำนวณ metrics เองใน frontend
+  useEffect(() => {
+    async function fetchInventoryData() {
+      try {
+        setIsLoadingStock(true);
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+
+        const { data, error } = await supabase
+          .from("lottery_stock")
+          .select("ticket_number, status, price, registered_at")
+          .eq("seller_id", user.id);
+
+        if (error) throw error;
+
+        if (data) {
+          // Group by ticket_number แล้วคำนวณ available/sold/total เอง
+          const grouped = {};
+          data.forEach(row => {
+            const key = String(row.ticket_number);
+            if (!grouped[key]) {
+              grouped[key] = {
+                ticket_number: key,
+                available: 0,
+                sold: 0,
+                total_stock: 0,
+                avg_days_in_stock: 0,
+                registered_at: row.registered_at,
+              };
+            }
+            grouped[key].total_stock += 1;
+            if (row.status === "available") grouped[key].available += 1;
+            if (row.status === "sold")      grouped[key].sold      += 1;
+          });
+
+          // คำนวณ velocity — ใช้ FAST_MOVERS const เป็น override ก่อน
+          // ถ้าเลขอยู่ใน FAST_MOVERS → fast เสมอ, ไม่ต้องคำนวณ sell-through
+          const fastSet = new Set(FAST_MOVERS.map(f => f.number));
+          const results = Object.values(grouped).map(item => {
+            const sellThrough = item.total_stock > 0 ? item.sold / item.total_stock : 0;
+            let velocity;
+            if (fastSet.has(item.ticket_number)) {
+              velocity = "fast";
+            } else if (item.sold > 0 && sellThrough >= 0.5) {
+              velocity = "fast";
+            } else if (item.sold === 0 && item.total_stock >= 3) {
+              velocity = "slow";
+            } else {
+              velocity = "medium";
+            }
+            const avgDays = velocity === "fast" ? 2.5 : velocity === "slow" ? 21.5 : 11.5;
+            return { ...item, velocity, avg_days_in_stock: avgDays };
+          });
+
+          setLotteryStock(results);
+        }
+      } catch (err) {
+        console.error("Error fetching lottery stock:", err.message);
+      } finally {
+        setIsLoadingStock(false);
+      }
+    }
+    fetchInventoryData();
+  }, []);
   const [searchTerm, setSearchTerm]           = useState("");
   const [velocityFilter, setVelocityFilter]   = useState("all");
   const [viewMode, setViewMode]               = useState("chart");
@@ -2723,17 +2794,66 @@ function PageInventory() {
   ]);
   const [chatInput, setChatInput]             = useState("");
   const [newTicket, setNewTicket]             = useState({ number:"", quantity:"", price:"80" });
+  const colorMap = {
+    purple: { bg:"bg-purple-50", border:"border-purple-200", icon:"text-purple-600", text:"text-purple-900" },
+    green:  { bg:"bg-green-50",  border:"border-green-200",  icon:"text-green-600",  text:"text-green-900"  },
+    red:    { bg:"bg-red-50",    border:"border-red-200",    icon:"text-red-600",    text:"text-red-900"    },
+    blue:   { bg:"bg-blue-50",   border:"border-blue-200",   icon:"text-blue-600",   text:"text-blue-900"   },
+  };
 
-  const fastMovers   = DETAILED_INVENTORY.filter(i => i.velocity === "fast");
-  const slowMovers   = DETAILED_INVENTORY.filter(i => i.velocity === "slow");
-  const totalSold    = DETAILED_INVENTORY.reduce((s, i) => s + i.sold, 0);
-  const totalProfit  = DETAILED_INVENTORY.reduce((s, i) => s + i.profit, 0);
-  const lowStockCount = DETAILED_INVENTORY.filter(i => i.stock < 10).length;
-  const maxVal       = Math.max(...DETAILED_INVENTORY.map(i => Math.max(i.stock, i.sold)));
+  // 1. แปลงข้อมูลจาก lottery_stock_summary → dynamicInventory โดยตรง
+  const fastMoversSet = new Set(FAST_MOVERS.map(f => f.number));
+  const dynamicInventory = (lotteryStock ?? []).map((item, index) => {
+    const stock       = item.available   ?? 0;
+    const sold        = item.sold        ?? 0;
+    const total       = item.total_stock ?? (stock + sold);
+    const price       = 80;
+    const profit      = sold * price;
+    const sellThrough = total > 0 ? Math.round((sold / total) * 100) : 0;
+    const trendStr    = sellThrough > 0 ? `+${sellThrough}%` : `0%`;
+    const daysInStock = Math.round(item.avg_days_in_stock ?? 0);
+    const numberStr   = String(item.ticket_number);
+    const velocity    = fastMoversSet.has(numberStr) ? "fast" : (item.velocity ?? "medium");
+    return {
+      id:          index + 1,
+      number:      numberStr,
+      stock,
+      sold,
+      velocity,
+      price,
+      daysInStock,
+      trend:       trendStr,
+      profit,
+    };
+  });
 
-  const filteredInventory = DETAILED_INVENTORY.filter(i =>
-    i.number.includes(searchTerm) && (velocityFilter === "all" || i.velocity === velocityFilter)
-  );
+  // 3. ผูกคำนวณตัวแปรสรุปบนหน้า Dashboard หลัก (Metrics Mapping)
+
+  // ใช้ FAST_MOVERS const จากข้อมูลจริง แทนการคำนวณจาก dynamicInventory
+  const fastMovers = FAST_MOVERS;
+
+  // เรียงเอาคนที่ค้างสต็อกเยอะที่สุด (b.stock - a.stock) แล้วตัดมาแค่ 5 อันดับแรก
+  const slowMovers = dynamicInventory
+    .filter(i => i.velocity === "slow")
+    .sort((a, b) => b.stock - a.stock)
+    .slice(0, 5);
+
+  const totalSold     = dynamicInventory.reduce((s, i) => s + i.sold, 0);
+  const totalProfit   = dynamicInventory.reduce((s, i) => s + i.profit, 0);
+  const lowStockCount = dynamicInventory.filter(i => i.stock < 10).length;
+  
+  // ป้องกันค่า Error Infinity กรณีอาเรย์เริ่มต้นว่างเปล่าระหว่างรอโหลด
+  const maxVal        = dynamicInventory.length > 0 
+    ? Math.max(...dynamicInventory.map(i => Math.max(i.stock, i.sold))) 
+    : 1;
+
+  // 4. ระบบค้นหาและการกรองตามหมวดหมู่ความเร็วรอบการขาย (Search & Filters)
+  const filteredInventory = velocityFilter === "fast"
+    ? FAST_MOVERS.filter(i => i.number.includes(searchTerm))
+    : dynamicInventory
+        .filter(i => i.number.includes(searchTerm) && (velocityFilter === "all" || i.velocity === velocityFilter))
+        .sort((a, b) => b.sold - a.sold)
+        .slice(0, 5);
 
   function sendMessage() {
     if (!chatInput.trim()) return;
@@ -2754,12 +2874,58 @@ function PageInventory() {
     }]);
   }
 
-  function handleAddNewTicket() {
-    if (!newTicket.number || newTicket.number.length !== 6) { alert("Please enter a valid 6-digit lottery number"); return; }
-    if (!newTicket.quantity || parseInt(newTicket.quantity) <= 0) { alert("Please enter a valid quantity"); return; }
-    alert(`Successfully added ${newTicket.quantity} tickets of number ${newTicket.number} to inventory!`);
-    setNewTicket({ number:"", quantity:"", price:"80" });
-    setShowAddModal(false);
+  async function handleAddNewTicket() {
+    // 1. ตรวจสอบความถูกต้องเบื้องต้น
+    if (!newTicket.number || newTicket.number.length !== 6) { 
+      alert("Please enter a valid 6-digit lottery number"); 
+      return; 
+    }
+    if (!newTicket.quantity || parseInt(newTicket.quantity) <= 0) { 
+      alert("Please enter a valid quantity"); 
+      return; 
+    }
+
+    try {
+      // 2. ดึงข้อมูล User ปัจจุบันที่กำลังล็อกอินอยู่
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Please login first");
+
+      // ใช้ user.id เป็น seller_id เสมอ เพื่อให้ตรงกับ lottery_stock_summary.seller_id
+      // ซึ่ง view/table ทุกที่ใช้ seller_id = auth.users.id (user_id) ไม่ใช่ seller_profiles.id
+      const sellerId = user.id;
+
+      // 3. สร้างชุดข้อมูลเป็น Array ตามจำนวน Quantity ที่ระบุ (1 ใบ = 1 แถว)
+      const qty = parseInt(newTicket.quantity);
+      const stockToInsert = Array.from({ length: qty }).map(() => ({
+        seller_id: sellerId,
+        ticket_number: newTicket.number,
+        price: newTicket.price || "80.00",
+        status: "available",
+        draw_period: "Period 1", // ค่า Mock ไปก่อน (สามารถอัปเดตช่องกรอกเพิ่มในอนาคตได้)
+        draw_date: "2026-04-01"  // ค่า Mock ไปก่อน
+        // ฟิลด์ registered_at จะถูกสร้างให้เองอัตโนมัติ (ถ้าตั้ง Default ใน Supabase ไว้เป็น now())
+      }));
+
+      // 4. สั่ง Insert ลงฐานข้อมูล Supabase Table: lottery_stock
+      const { error } = await supabase
+        .from('lottery_stock')
+        .insert(stockToInsert);
+
+      if (error) throw error;
+
+      alert(`✅ เพิ่มล็อตเตอรี่เลข ${newTicket.number} จำนวน ${qty} ใบ ลงในคลังสินค้าสำเร็จ!`);
+      
+      // 5. รีเซ็ตฟอร์มและปิด Modal
+      setNewTicket({ number:"", quantity:"", price:"80" });
+      setShowAddModal(false);
+
+      // (Optional) หากคุณสร้างฟังก์ชัน fetchInventoryData ไว้แล้ว สามารถเรียกใช้ตรงนี้เพื่อโหลดสถิติบนหน้าจอใหม่ได้เลย
+      // fetchInventoryData();
+
+    } catch (err) {
+      console.error("Error adding new stock:", err);
+      alert("❌ เกิดข้อผิดพลาดในการเพิ่มสินค้า: " + err.message);
+    }
   }
 
   const insightStyle = {
@@ -2767,7 +2933,14 @@ function PageInventory() {
     warning: "bg-amber-50 border-amber-200 text-amber-700",
     info:    "bg-blue-50 border-blue-200 text-blue-700",
   };
-
+  // 3. คำนวณ metrics จาก lottery_stock_summary fields โดยตรง
+  const TICKET_PRICE   = 80;
+  const totalItems     = lotteryStock.reduce((s, r) => s + (r.total_stock ?? 0), 0);
+  const availableItems = lotteryStock.reduce((s, r) => s + (r.available  ?? 0), 0);
+  const soldItems      = lotteryStock.reduce((s, r) => s + (r.sold       ?? 0), 0);
+  const totalStockValue = totalItems     * TICKET_PRICE;
+  const availableValue  = availableItems * TICKET_PRICE;
+  const revenueValue    = soldItems      * TICKET_PRICE;
   return (
     <div className="space-y-8">
 
@@ -2782,20 +2955,54 @@ function PageInventory() {
           <Ic n="plus" s={18} /> Add New Stock
         </button>
       </div>
-
-      {/* AI Insights — 3 cards in a row: High Demand, Low Stock, Behavior */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {AI_INSIGHTS.map((ins, i) => (
-          <div key={i} className={`border-2 rounded-xl p-4 ${insightStyle[ins.type]}`}>
-            <div className="flex items-start gap-3 mb-2">
-              <Ic n={ins.icon} s={20} />
-              <h4 className="text-sm font-black">{ins.title}</h4>
-            </div>
-            <p className="text-xs opacity-80 leading-relaxed">{ins.message}</p>
-          </div>
-        ))}
+      {/* Inventory Financial Metrics */}
+      <div className="bg-white border-2 border-neutral-200 rounded-2xl p-6">
+        <div className="mb-6">
+          <h3 className="text-xl font-black text-neutral-900">
+            Inventory Overview Metrics
+          </h3>
+          <p className="text-xs text-neutral-500 mt-1">
+            Stock value and turnover analysis (Live from Database)
+          </p>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          {/* สร้าง Array ชุดข้อมูลใหม่ที่ผูกกับตัวแปรจาก Supabase โดยตรง */}
+          {[
+            { label: "Total Tickets", value: isLoadingStock ? "..." : totalItems.toLocaleString(), iconN: "pkg", color: "purple" },
+            { label: "Available Stock", value: isLoadingStock ? "..." : availableItems.toLocaleString(), iconN: "check", color: "green" },
+            { label: "Tickets Sold", value: isLoadingStock ? "..." : soldItems.toLocaleString(), iconN: "cart", color: "blue" },
+            { label: "Total Value", value: isLoadingStock ? "..." : `฿${totalStockValue.toLocaleString()}`, iconN: "dollar", color: "red" }
+          ].map((metric, i) => {
+            const c = colorMap[metric.color];
+            return (
+              <div
+                key={i}
+                className={`${c.bg} border-2 ${c.border} rounded-xl p-4`}
+              >
+                {/* ICON + LABEL */}
+                <div className="flex items-center gap-3 mb-4">
+                  <div
+                    className={`w-10 h-10 bg-white rounded-lg flex items-center justify-center border ${c.border}`}
+                  >
+                    <Ic
+                      n={metric.iconN}
+                      s={20}
+                      c={c.icon}
+                    />
+                  </div>
+                  <p className="text-xs font-black text-neutral-600 uppercase tracking-widest leading-tight">
+                    {metric.label}
+                  </p>
+                </div>
+                {/* VALUE */}
+                <p className={`text-3xl font-black ${c.text}`}>
+                  {metric.value}
+                </p>
+              </div>
+            );
+          })}
+        </div>
       </div>
-
       {/* Inventory Chart / Table */}
       <div className="bg-white rounded-2xl border-2 border-neutral-200 p-6">
         <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
@@ -2841,30 +3048,37 @@ function PageInventory() {
 
         {viewMode === "chart" ? (
           <div className="space-y-3">
-            {DETAILED_INVENTORY.map(item => {
-              const stockW = (item.stock / maxVal) * 100;
-              const soldW  = (item.sold  / maxVal) * 100;
-              return (
-                <div key={item.id} className="flex items-center gap-3">
-                  <span className="text-xs font-mono font-black text-neutral-900 w-16 shrink-0">{item.number}</span>
-                  <div className="flex-1 flex items-center gap-2">
-                    <div className="flex-1 bg-neutral-100 rounded-full h-6 overflow-hidden">
-                      <div className={`h-full rounded-full flex items-center justify-end pr-2 transition-all ${item.velocity === "fast" ? "bg-blue-400" : item.velocity === "medium" ? "bg-blue-300" : "bg-blue-200"}`}
-                        style={{ width: `${stockW}%` }}>
-                        <span className="text-[10px] font-black text-white">{item.stock}</span>
+            {/* เพิ่มโครงสร้างเช็คสถานะการโหลดและเปลี่ยนมาใช้ตัวแปรแบบ Dynamic */}
+            {isLoadingStock ? (
+              <p className="text-center text-xs text-neutral-400 py-6">กำลังคำนวณแผนภูมิคลังสินค้า...</p>
+            ) : filteredInventory.length === 0 ? (
+              <p className="text-center text-xs text-neutral-400 py-6">ไม่พบข้อมูลตัวเลขที่ตรงเงื่อนไข</p>
+            ) : (
+              filteredInventory.map(item => {
+                const stockW = (item.stock / maxVal) * 100;
+                const soldW  = (item.sold  / maxVal) * 100;
+                return (
+                  <div key={item.id} className="flex items-center gap-3">
+                    <span className="text-xs font-mono font-black text-neutral-900 w-16 shrink-0">{item.number}</span>
+                    <div className="flex-1 flex items-center gap-2">
+                      <div className="flex-1 bg-neutral-100 rounded-full h-6 overflow-hidden">
+                        <div className={`h-full rounded-full flex items-center justify-end pr-2 transition-all ${item.velocity === "fast" ? "bg-blue-400" : item.velocity === "medium" ? "bg-blue-300" : "bg-blue-200"}`}
+                          style={{ width: `${stockW}%` }}>
+                          <span className="text-[10px] font-black text-white">{item.stock}</span>
+                        </div>
+                      </div>
+                      <div className="flex-1 bg-neutral-100 rounded-full h-6 overflow-hidden">
+                        <div className={`h-full rounded-full flex items-center justify-end pr-2 transition-all ${item.velocity === "fast" ? "bg-green-500" : item.velocity === "medium" ? "bg-green-400" : "bg-green-300"}`}
+                          style={{ width: `${soldW}%` }}>
+                          <span className="text-[10px] font-black text-white">{item.sold}</span>
+                        </div>
                       </div>
                     </div>
-                    <div className="flex-1 bg-neutral-100 rounded-full h-6 overflow-hidden">
-                      <div className={`h-full rounded-full flex items-center justify-end pr-2 transition-all ${item.velocity === "fast" ? "bg-green-500" : item.velocity === "medium" ? "bg-green-400" : "bg-green-300"}`}
-                        style={{ width: `${soldW}%` }}>
-                        <span className="text-[10px] font-black text-white">{item.sold}</span>
-                      </div>
-                    </div>
+                    <span className={`text-xs font-black w-12 text-right shrink-0 ${item.trend.startsWith("+") ? "text-green-600" : "text-red-600"}`}>{item.trend}</span>
                   </div>
-                  <span className={`text-xs font-black w-12 text-right shrink-0 ${item.trend.startsWith("+") ? "text-green-600" : "text-red-600"}`}>{item.trend}</span>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -3004,6 +3218,14 @@ function PageInventory() {
 // ── FINANCIAL DATA ──
 const FINANCIAL_SUMMARY = { totalRevenue:247680, totalProfit:89280, totalCost:158400, roi:56.4, profitMargin:36.1, totalInventoryValue:128400, cashOnHand:89280, pendingRevenue:45600 };
 
+const CUSTOMER_DATA = [
+  { id: 1, name: 'Somchai Thananon', email: 'somchai.t@email.com', phone: '+66 81 234 5678', totalPurchases: 45, totalSpent: '฿3,600', lastPurchase: '2 days ago', favoriteCategory: '2-Digit', status: 'vip', avatar: '👨' },
+  { id: 2, name: 'Nattaya Pimchan', email: 'nattaya.p@email.com', phone: '+66 82 345 6789', totalPurchases: 28, totalSpent: '฿2,240', lastPurchase: '1 day ago', favoriteCategory: '3-Digit Front', status: 'active', avatar: '👩' },
+  { id: 3, name: 'Kittipong Saetang', email: 'kittipong.s@email.com', phone: '+66 83 456 7890', totalPurchases: 67, totalSpent: '฿5,360', lastPurchase: 'Today', favoriteCategory: '6-Digit', status: 'vip', avatar: '👨' },
+  { id: 4, name: 'Pranee Wongsuwan', email: 'pranee.w@email.com', phone: '+66 84 567 8901', totalPurchases: 12, totalSpent: '฿960', lastPurchase: '5 days ago', favoriteCategory: 'AI Smart Pick', status: 'regular', avatar: '👩' },
+  { id: 5, name: 'Arun Chaiyaporn', email: 'arun.c@email.com', phone: '+66 85 678 9012', totalPurchases: 34, totalSpent: '฿2,720', lastPurchase: '3 days ago', favoriteCategory: '3-Digit Back', status: 'active', avatar: '👨' }
+];
+
 const PERF_DATA = {
   week:    [{ period:"Week 1",  revenue:15200,  profit:5472  }, { period:"Week 2",  revenue:16800,  profit:6048  }, { period:"Week 3",  revenue:14600,  profit:5256  }, { period:"Week 4",  revenue:18080,  profit:6509  }],
   month:   [{ period:"Oct",     revenue:52000,  profit:18720 }, { period:"Nov",     revenue:61200,  profit:22032 }, { period:"Dec",     revenue:68400,  profit:24624 }, { period:"Jan",     revenue:54800,  profit:19728 }, { period:"Feb",     revenue:58600,  profit:21096 }, { period:"Mar",     revenue:65680,  profit:23645 }],
@@ -3019,10 +3241,22 @@ const COST_BREAKDOWN = [
 ];
 
 const REV_STREAMS = {
-  week:    [{ source:"Marketplace Sales", revenue:11200, percentage:62, trend:"+15%" }, { source:"Direct Sales", revenue:4500,  percentage:25, trend:"+10%" }, { source:"Premium Bundles", revenue:1800, percentage:10, trend:"+50%" }, { source:"Subscription Orders", revenue:580,  percentage:3,  trend:"+20%" }],
-  month:   [{ source:"Marketplace Sales", revenue:44600, percentage:68, trend:"+12%" }, { source:"Direct Sales", revenue:13100, percentage:20, trend:"+8%"  }, { source:"Premium Bundles", revenue:5900, percentage:9,  trend:"+45%" }, { source:"Subscription Orders", revenue:2080, percentage:3,  trend:"+18%" }],
-  quarter: [{ source:"Marketplace Sales", revenue:121900,percentage:68, trend:"+14%" }, { source:"Direct Sales", revenue:35800, percentage:20, trend:"+9%"  }, { source:"Premium Bundles", revenue:16100,percentage:9,  trend:"+48%" }, { source:"Subscription Orders", revenue:5280, percentage:3,  trend:"+22%" }],
-  year:    [{ source:"Marketplace Sales", revenue:344060,percentage:68, trend:"+16%" }, { source:"Direct Sales", revenue:101296,percentage:20, trend:"+11%" }, { source:"Premium Bundles", revenue:45612,percentage:9,  trend:"+52%" }, { source:"Subscription Orders", revenue:14712,percentage:3,  trend:"+25%" }],
+  week: [
+    { source: "Marketplace Sales", percentage: 85, trend: "+15%" },
+    { source: "Premium Bundles",   percentage: 15, trend: "+50%" }
+  ],
+  month: [
+    { source: "Marketplace Sales", percentage: 85, trend: "+12%" },
+    { source: "Premium Bundles",   percentage: 15, trend: "+45%" }
+  ],
+  quarter: [
+    { source: "Marketplace Sales", percentage: 85, trend: "+14%" },
+    { source: "Premium Bundles",   percentage: 15, trend: "+48%" }
+  ],
+  year: [
+    { source: "Marketplace Sales", percentage: 85, trend: "+16%" },
+    { source: "Premium Bundles",   percentage: 15, trend: "+52%" }
+  ],
 };
 
 const PROFIT_ANALYSIS = [
@@ -3033,9 +3267,9 @@ const PROFIT_ANALYSIS = [
 ];
 
 const INVENTORY_METRICS = [
-  { label:"Total Inventory Value", value:128400,  iconN:"pkg",      color:"purple" },
-  { label:"Fast-Moving Stock",     value:48960,   iconN:"zap",      color:"green"  },
-  { label:"Slow-Moving Stock",     value:25680,   iconN:"calendar", color:"red"    },
+  { label:"Total Stock Inventory ", value:99999,  iconN:"pkg",      color:"purple" },
+  { label:"Fast-Moving Stock",     value:39999,   iconN:"zap",      color:"green"  },
+  { label:"Slow-Moving Stock",     value:60000,   iconN:"calendar", color:"red"    },
   { label:"Stock Turnover Rate",   value:"3.2x",  iconN:"trending", color:"blue"   },
 ];
 
@@ -3047,9 +3281,7 @@ const UPCOMING_POTENTIAL = [
 
 const STREAM_DESC = {
   "Marketplace Sales":    "Revenue from tickets sold through the LottoPhy public marketplace",
-  "Direct Sales":         "Revenue from customers who purchase directly from your seller profile",
   "Premium Bundles":      "Revenue from curated ticket packages and combo deals you create",
-  "Subscription Orders":  "Recurring revenue from customers with automatic monthly ticket subscriptions",
 };
 
 function PageFinancial() {
@@ -3064,7 +3296,20 @@ function PageFinancial() {
   const totalRev    = perfData.reduce((s, d) => s + d.revenue, 0);
   const totalProfit = perfData.reduce((s, d) => s + d.profit,  0);
   const roi         = ((totalProfit / (totalRev - totalProfit)) * 100).toFixed(1);
-  const invValue    = FINANCIAL_SUMMARY.totalInventoryValue; // inventory value ไม่เปลี่ยนตาม timeframe
+  
+  // 1. เพิ่มตรรกะตัวคูณคำนวณตามสเกลช่วงเวลา (week = 0.25, month = 1, quarter = 3, year = 12)
+  const multipliers = { week: 0.25, month: 1, quarter: 3, year: 12 };
+  const currentMultiplier = multipliers[timeframe] || 1;
+
+  // 2. ปรับเปลี่ยนตัวแปรของทั้ง 3 การ์ดให้คำนวณแบบ Dynamic ตามตัวคูณช่วงเวลา
+  const invValue       = FINANCIAL_SUMMARY.totalInventoryValue * currentMultiplier;
+  const cashOnHand     = FINANCIAL_SUMMARY.cashOnHand * currentMultiplier;
+  const pendingRevenue = FINANCIAL_SUMMARY.pendingRevenue * currentMultiplier;
+
+  const totalCustomers = CUSTOMER_DATA.length;
+  const vipCustomers = CUSTOMER_DATA.filter(c => c.status === 'vip').length;
+  const totalRevenueFromCustomers = CUSTOMER_DATA.reduce((sum, c) => sum + parseInt(c.totalSpent.replace(/[^\d]/g, '')), 0);
+  const avgPurchase = Math.round(totalRevenueFromCustomers / CUSTOMER_DATA.reduce((sum, c) => sum + c.totalPurchases, 0));
 
   const tfDesc = { week:"Weekly breakdown of current month", month:"Monthly performance over last 6 months", quarter:"Quarterly performance over last year", year:"Annual performance over last 3 years" };
 
@@ -3095,12 +3340,13 @@ function PageFinancial() {
       </div>
 
       {/* Key Metric Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid lg:grid-cols-5 gap-4">
         {[
-          { label:"Total Revenue",   value:`฿${totalRev.toLocaleString()}`,    badge:"+14%", bg:"bg-green-600",  gb:"from-green-50 to-emerald-50",   bb:"border-green-200",   sub:tfDesc[timeframe],               icon:"dollar"   },
-          { label:"Total Profit",    value:`฿${totalProfit.toLocaleString()}`,  badge:"+11%", bg:"bg-purple-600", gb:"from-purple-50 to-violet-50",   bb:"border-purple-200",  sub:`${((totalProfit/totalRev)*100).toFixed(1)}% margin`, icon:"trending" },
-          { label:"ROI",             value:`${roi}%`,                           badge:"+8%",  bg:"bg-blue-600",   gb:"from-blue-50 to-cyan-50",       bb:"border-blue-200",    sub:"Return on Investment",          icon:"percent"  },
-          { label:"Inventory Value", value:`฿${invValue.toLocaleString()}`,     badge:"3.2x", bg:"bg-orange-600", gb:"from-orange-50 to-amber-50",    bb:"border-orange-200",  sub:"Current stock value",           icon:"pkg"      },
+          { label:"Total Revenue",   value:`฿${totalRev.toLocaleString()}`,                            badge:"+14%", bg:"bg-green-600",  gb:"from-green-50 to-emerald-50",  bb:"border-green-200",  sub:tfDesc[timeframe],                                    icon:"dollar"   },
+          { label:"Total Profit",    value:`฿${totalProfit.toLocaleString()}`,                          badge:"+11%", bg:"bg-purple-600", gb:"from-purple-50 to-violet-50",  bb:"border-purple-200", sub:`${((totalProfit/totalRev)*100).toFixed(1)}% margin`,  icon:"trending" },
+          { label:"Inventory Value", value:`฿${invValue.toLocaleString()}`,                             badge:"3.2x", bg:"bg-orange-600", gb:"from-orange-50 to-amber-50",   bb:"border-orange-200", sub:"Current stock value",                                icon:"pkg"      },
+          { label:"Cash on Hand",    value:`฿${cashOnHand.toLocaleString()}`,         badge:"Live", bg:"bg-green-600",  gb:"from-green-50 to-emerald-50",  bb:"border-green-200",  sub:"Available for use",                                  icon:"dollar"   },
+          { label:"Pending Revenue", value:`฿${pendingRevenue.toLocaleString()}`,     badge:"Soon", bg:"bg-blue-600",   gb:"from-blue-50 to-cyan-50",      bb:"border-blue-200",   sub:"Awaiting draw results",                              icon:"calendar" },
         ].map((c, i) => (
           <div key={i} className={`bg-gradient-to-br ${c.gb} border-2 ${c.bb} rounded-2xl p-6`}>
             <div className="flex items-center justify-between mb-3">
@@ -3160,37 +3406,8 @@ function PageFinancial() {
         </div>
       </div>
 
-      {/* Cost Breakdown + Revenue Streams */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Cost Breakdown */}
-        <div className="bg-white border-2 border-neutral-200 rounded-2xl p-6">
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h3 className="text-xl font-black text-neutral-900 flex items-center gap-2"><Ic n="dollar" s={20} c="text-purple-600" /> Cost Breakdown</h3>
-              <p className="text-xs text-neutral-500 mt-1">Where your money goes</p>
-            </div>
-            <div className="text-right">
-              <p className="text-2xl font-black text-neutral-900">฿{FINANCIAL_SUMMARY.totalCost.toLocaleString()}</p>
-              <p className="text-[10px] text-neutral-500 font-bold">Total Cost</p>
-            </div>
-          </div>
-          <div className="space-y-3">
-            {COST_BREAKDOWN.map((item, i) => (
-              <div key={i}>
-                <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-black text-neutral-900">{item.category}</span>
-                  <span className="text-sm font-black text-neutral-600">{item.percentage}%</span>
-                </div>
-                <div className="relative h-3 bg-neutral-100 rounded-full overflow-hidden">
-                  <div className={`h-full ${item.color} transition-all duration-700`} style={{ width:`${item.percentage}%` }} />
-                </div>
-                <p className="text-[10px] text-neutral-500 font-bold mt-1">฿{item.amount.toLocaleString()}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Revenue Streams */}
+      {/* Revenue Streams */}
+      <div className="grid grid-cols-1 gap-6">
         <div className="bg-white border-2 border-neutral-200 rounded-2xl p-6">
           <div className="flex items-center justify-between mb-6">
             <div>
@@ -3198,152 +3415,43 @@ function PageFinancial() {
               <p className="text-xs text-neutral-500 mt-1">Income by sales channel</p>
             </div>
             <div className="text-right">
-              <p className="text-2xl font-black text-neutral-900">฿{FINANCIAL_SUMMARY.totalRevenue.toLocaleString()}</p>
+              {/* เปลี่ยนมาใช้ตัวแปร totalRev เพื่อให้ตัวเลขยอดรวมตรงกับการ์ดหลักด้านบน */}
+              <p className="text-2xl font-black text-neutral-900">฿{totalRev.toLocaleString()}</p>
               <p className="text-[10px] text-neutral-500 font-bold">Total Revenue</p>
             </div>
           </div>
-          <div className="space-y-4">
-            {REV_STREAMS[timeframe].map((stream, i) => (
-              <div key={i} className="relative group"
-                onMouseEnter={() => setHoveredStream(stream.source)}
-                onMouseLeave={() => setHoveredStream(null)}>
-                <div className="flex items-center justify-between p-3 bg-neutral-50 rounded-xl group-hover:bg-purple-50 transition-colors border border-neutral-100 cursor-help">
-                  <div className="flex-1">
-                    <p className="text-sm font-black text-neutral-900">{stream.source}</p>
-                    <p className="text-xs text-neutral-500 mt-0.5">{stream.percentage}% of total</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-lg font-black text-purple-600">฿{stream.revenue.toLocaleString()}</p>
-                    <p className="text-[10px] font-bold text-green-600 flex items-center justify-end gap-1">
-                      <Ic n="trending" s={10} /> {stream.trend}
-                    </p>
-                  </div>
-                </div>
-                {hoveredStream === stream.source && (
-                  <div className="absolute z-50 left-0 right-0 -bottom-2 transform translate-y-full bg-neutral-900 text-white text-xs p-3 rounded-lg shadow-lg">
-                    <div className="absolute -top-1.5 left-6 w-3 h-3 bg-neutral-900 transform rotate-45" />
-                    <p className="font-bold leading-relaxed">{STREAM_DESC[stream.source]}</p>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
+         <div className="space-y-4">
+            {REV_STREAMS[timeframe].map((stream, i) => {
+              // เพิ่มบรรทัดนี้: คำนวณรายได้แยกตามสัดส่วนเปอร์เซ็นต์ On-the-fly จากยอดรวมหลัก
+              const dynamicRevenue = Math.round(totalRev * (stream.percentage / 100));
 
-      {/* Profit Analysis */}
-      <div className="bg-white border-2 border-neutral-200 rounded-2xl p-6">
-        <div className="mb-6">
-          <h3 className="text-xl font-black text-neutral-900 flex items-center gap-2"><Ic n="search" s={20} c="text-purple-600" /> Profit Analysis</h3>
-          <p className="text-xs text-neutral-500 mt-1">Deep dive into profitability metrics</p>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          {PROFIT_ANALYSIS.map((item, i) => (
-            <div key={i} className="bg-gradient-to-br from-neutral-50 to-white border-2 border-neutral-200 rounded-xl p-4">
-              <div className="flex items-start justify-between mb-3">
-                <p className="text-xs font-black text-neutral-600 uppercase tracking-widest">{item.metric}</p>
-                <div className={`flex items-center gap-1 ${item.isPositive ? "text-green-600" : "text-red-600"} text-[10px] font-black`}>
-                  <Ic n="trending" s={12} /> {item.change}
-                </div>
-              </div>
-              <p className="text-2xl font-black text-neutral-900">
-                {typeof item.value === "string" ? item.value : `฿${item.value.toLocaleString()}`}
-              </p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Inventory Financial Metrics */}
-      <div className="bg-white border-2 border-neutral-200 rounded-2xl p-6">
-        <div className="mb-6">
-          <h3 className="text-xl font-black text-neutral-900 flex items-center gap-2"><Ic n="dollar" s={20} c="text-purple-600" /> Inventory Financial Metrics</h3>
-          <p className="text-xs text-neutral-500 mt-1">Stock value and turnover analysis</p>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          {INVENTORY_METRICS.map((metric, i) => {
-            const c = colorMap[metric.color];
-            return (
-              <div key={i} className={`${c.bg} border-2 ${c.border} rounded-xl p-4`}>
-                <div className={`w-10 h-10 bg-white rounded-lg flex items-center justify-center mb-3 border ${c.border}`}>
-                  <Ic n={metric.iconN} s={20} c={c.icon} />
-                </div>
-                <p className="text-xs font-black text-neutral-600 uppercase tracking-widest mb-2">{metric.label}</p>
-                <p className={`text-2xl font-black ${c.text}`}>
-                  {typeof metric.value === "string" ? metric.value : `฿${metric.value.toLocaleString()}`}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Upcoming Revenue Potential */}
-      <div className="bg-white border-2 border-neutral-200 rounded-2xl p-6">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h3 className="text-xl font-black text-neutral-900 flex items-center gap-2"><Ic n="calendar" s={20} c="text-purple-600" /> Upcoming Revenue Potential</h3>
-            <p className="text-xs text-neutral-500 mt-1">Projected earnings from next draws</p>
-          </div>
-          <div className="flex items-center gap-2 bg-purple-50 border border-purple-200 rounded-lg px-3 py-2">
-            <Ic n="search" s={14} c="text-purple-600" />
-            <span className="text-xs font-black text-purple-600">Total: ฿{UPCOMING_POTENTIAL.reduce((s,p) => s+p.projectedRevenue,0).toLocaleString()}</span>
-          </div>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {UPCOMING_POTENTIAL.map((p, i) => (
-            <div key={i} className="bg-gradient-to-br from-purple-50 to-violet-50 border-2 border-purple-200 rounded-xl p-5">
-              <div className="flex items-center gap-2 mb-3">
-                <Ic n="calendar" s={16} c="text-purple-600" />
-                <p className="text-sm font-black text-neutral-900">{p.draw}</p>
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-neutral-600 font-bold">Projected Revenue</span>
-                  <span className="text-lg font-black text-purple-600">฿{p.projectedRevenue.toLocaleString()}</span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-neutral-600 font-bold">Confidence</span>
-                  <div className="flex items-center gap-2">
-                    <div className="w-16 h-2 bg-neutral-200 rounded-full overflow-hidden">
-                      <div className="h-full bg-gradient-to-r from-purple-500 to-purple-600" style={{ width:`${p.confidence}%` }} />
+              return (
+                <div key={i} className="relative group"
+                  onMouseEnter={() => setHoveredStream(stream.source)}
+                  onMouseLeave={() => setHoveredStream(null)}>
+                  <div className="flex items-center justify-between p-3 bg-neutral-50 rounded-xl group-hover:bg-purple-50 transition-colors border border-neutral-100 cursor-help">
+                    <div className="flex-1">
+                      <p className="text-sm font-black text-neutral-900">{stream.source}</p>
+                      <p className="text-xs text-neutral-500 mt-0.5">{stream.percentage}% of total</p>
                     </div>
-                    <span className="text-xs font-black text-purple-600">{p.confidence}%</span>
+                    <div className="text-right">
+                      {/* เปลี่ยนมาดักแสดงผลด้วยตัวแปร dynamicRevenue แทนค่าสแตติกเดิม */}
+                      <p className="text-lg font-black text-purple-600">฿{dynamicRevenue.toLocaleString()}</p>
+                      <p className="text-[10px] font-bold text-green-600 flex items-center justify-end gap-1">
+                        <Ic n="trending" s={10} /> {stream.trend}
+                      </p>
+                    </div>
                   </div>
                 </div>
-                <div className="flex items-center justify-between pt-2 border-t border-purple-200">
-                  <span className="text-xs text-neutral-600 font-bold">Available Tickets</span>
-                  <span className="text-sm font-black text-neutral-900">{p.tickets} tickets</span>
-                </div>
-              </div>
-            </div>
-          ))}
+              );
+            })}
+          </div>
         </div>
       </div>
 
-      {/* Cash Flow Summary */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {[
-          { label:"Cash on Hand",     value:`฿${FINANCIAL_SUMMARY.cashOnHand.toLocaleString()}`,    sub:"Available for use",       icon:"dollar",   bg:"bg-green-600",  gb:"from-green-50 to-emerald-50",  bb:"border-green-200",  tc:"text-green-700",  vc:"text-green-900"  },
-          { label:"Pending Revenue",  value:`฿${FINANCIAL_SUMMARY.pendingRevenue.toLocaleString()}`, sub:"Awaiting draw results",   icon:"calendar", bg:"bg-blue-600",   gb:"from-blue-50 to-cyan-50",      bb:"border-blue-200",   tc:"text-blue-700",   vc:"text-blue-900"   },
-          { label:"Projected Growth", value:"+18.4%",                                                sub:"Next quarter estimate",   icon:"trending", bg:"bg-purple-600", gb:"from-purple-50 to-violet-50",  bb:"border-purple-200", tc:"text-purple-700", vc:"text-purple-900" },
-        ].map((c, i) => (
-          <div key={i} className={`bg-gradient-to-br ${c.gb} border-2 ${c.bb} rounded-xl p-6`}>
-            <div className="flex items-center gap-3 mb-3">
-              <div className={`w-12 h-12 ${c.bg} rounded-xl flex items-center justify-center`}>
-                <Ic n={c.icon} s={24} c="text-white" />
-              </div>
-              <div>
-                <p className={`text-xs font-black ${c.tc} uppercase tracking-widest`}>{c.label}</p>
-                <p className={`text-2xl font-black ${c.vc}`}>{c.value}</p>
-              </div>
-            </div>
-            <p className={`text-[10px] ${c.tc} font-bold flex items-center gap-1`}>
-              <Ic n="check" s={12} /> {c.sub}
-            </p>
-          </div>
-        ))}
-      </div>
+
+      
+
 
     </div>
   );
@@ -3351,22 +3459,129 @@ function PageFinancial() {
 
 function PageSellerAI() {
   const [sellerBundles, setSellerBundles] = useState([]);
+  
+  // 1. เพิ่ม State สำหรับเก็บ AI Bundles ที่คำนวณจาก Database จริง
+  const [aiBundles, setAiBundles] = useState([]);
+  const [stockVelocityMap, setStockVelocityMap] = useState({});
+  const [inventoryStats, setInventoryStats] = useState({ fast: 0, medium: 0, slow: 0, topSeller: "" });
+  const [isLoadingAI, setIsLoadingAI] = useState(true);
+  // --- เพิ่ม State สำหรับ Custom Bundle ---
+  const [rawStock, setRawStock] = useState(MOCK_RAW_STOCK); // เก็บสต็อกทั้งหมดไว้ให้ Seller เลือก
+  const [showCustomModal, setShowCustomModal] = useState(false);
+  const [customBundle, setCustomBundle] = useState({
+    name: "",
+    tickets: [],
+    price: ""
+  });
   const [msgs, setMsgs] = useState([
-    { role:"assistant", content:"Hello! I'm your LottoPhy AI Sales Assistant. I can help you optimize inventory, understand customer patterns, and create smart bundles. How can I help you today?" }
+    { role:"assistant", content:"สวัสดีครับ! ฉันคือผู้ช่วยในการขายหวย 🎟️ พร้อมช่วยคุณคิดประโยคเด็ด คำโปรย แคปชัน และคีย์เวิร์ดสุดปัง เพื่อเพิ่มโอกาสในการขายหวยให้ดียิ่งขึ้น\n\nบอกเลขที่ต้องการขาย หรือสไตล์ที่ชอบ แล้วฉันจะช่วยสร้างข้อความให้ทันที!" }
   ]);
   const [chatInput, setChatInput] = useState("");
   const [showAI, setShowAI] = useState(true);
 
-  const fastMovers = DETAILED_INVENTORY.filter(i => i.velocity === "fast");
+  // 2. ดึงข้อมูลสต็อกจริงและคำนวณจัดชุด Bundle แบบ Dynamic
+  useEffect(() => {
+    async function fetchAndGenerateAI() {
+      setIsLoadingAI(true);
+      try {
+        // ดึงข้อมูลจาก View ที่เราเคยใช้ในหน้า Marketplace
+        const { data: stockList, error } = await supabase
+          .from('lottery_stock_summary')
+          .select('ticket_number, available, velocity')
+          .gt('available', 0);
+        
+        if (error) throw error;
+        if (!stockList) return;
+        setRawStock(stockList);
 
-  function sendMessage() {
-    if (!chatInput.trim()) return;
-    const q = chatInput;
+        // สร้าง Map ไว้ดึงสถานะ Fast/Medium/Slow
+        const velMap = {};
+        stockList.forEach(s => { velMap[s.ticket_number] = s.velocity; });
+        setStockVelocityMap(velMap);
+
+        // แยกกลุ่มตั๋ว
+        const fastTickets = stockList.filter(s => s.velocity === 'fast').map(s => s.ticket_number);
+        const medTickets = stockList.filter(s => s.velocity === 'medium').map(s => s.ticket_number);
+        const slowTickets = stockList.filter(s => s.velocity === 'slow').map(s => s.ticket_number);
+
+        setInventoryStats({
+          fast: fastTickets.length,
+          medium: medTickets.length,
+          slow: slowTickets.length,
+          topSeller: fastTickets.length > 0 ? fastTickets[0] : "ไม่มีข้อมูล",
+        });
+
+        // 3. สร้าง AI Bundles อัตโนมัติจากของที่มีในสต็อก
+        const dynamicBundles = [];
+        const unitPrice = 80;
+
+        if (fastTickets.length >= 1 && medTickets.length >= 1 && slowTickets.length >= 1) {
+          dynamicBundles.push({
+            id: 1, name: "Balanced Mix Bundle", 
+            tickets: [fastTickets[0], medTickets[0], slowTickets[0]],
+            composition: { fast: 1, medium: 1, slow: 1 },
+            reasoning: "1 Fast + 1 Medium + 1 Slow — Balanced value for all customer types",
+            recommendedPrice: Math.round(unitPrice * 3 * 0.9), normalPrice: unitPrice * 3, discount: 10, expectedSales: "High", confidence: 92
+          });
+        }
+
+        if (fastTickets.length >= 2 && medTickets.length >= 2) {
+          dynamicBundles.push({
+            id: 2, name: "Premium Fast Bundle", 
+            tickets: [fastTickets[0], fastTickets[1], medTickets[0], medTickets[1]],
+            composition: { fast: 2, medium: 2, slow: 0 },
+            reasoning: "2 Fast + 2 Medium — High-demand bundle for premium customers",
+            recommendedPrice: Math.round(unitPrice * 4 * 0.95), normalPrice: unitPrice * 4, discount: 5, expectedSales: "High", confidence: 95
+          });
+        }
+
+        if (fastTickets.length >= 1 && medTickets.length >= 2 && slowTickets.length >= 2) {
+          dynamicBundles.push({
+            id: 3, name: "Value Clearance Bundle", 
+            tickets: [fastTickets[0], medTickets[0], medTickets[1], slowTickets[0], slowTickets[1]],
+            composition: { fast: 1, medium: 2, slow: 2 },
+            reasoning: "1 Fast + 2 Medium + 2 Slow — Clear slow inventory with attractive pricing",
+            recommendedPrice: Math.round(unitPrice * 5 * 0.75), normalPrice: unitPrice * 5, discount: 25, expectedSales: "Medium", confidence: 78
+          });
+        }
+
+        setAiBundles(dynamicBundles);
+      } catch (err) {
+        console.error("Error generating AI Bundles:", err);
+      } finally {
+        setIsLoadingAI(false);
+      }
+    }
+    fetchAndGenerateAI();
+  }, []);
+
+  const [isSending, setIsSending] = useState(false);
+
+  async function sendMessage() {
+    if (!chatInput.trim() || isSending) return;
+    const q = chatInput.trim();
     setChatInput("");
-    setMsgs(m => [...m,
-      { role:"user", content: q },
-      { role:"assistant", content:`Based on your inventory data, here's what I found regarding "${q}": [AI analysis shows you have ${fastMovers.length} fast-movers. Your top seller is 428604 with 89 sales. Numbers ending in '04' are trending 45% higher. Consider bundling slow movers with hot picks for maximum clearance.]` }
-    ]);
+
+    const newUserMsg = { role: "user", content: q };
+    const updatedMsgs = [...msgs, newUserMsg];
+    setMsgs(updatedMsgs);
+    setIsSending(true);
+
+    try {
+      const { data, error } = await supabase.functions.invoke('sales-assistant', {
+        body: { messages: updatedMsgs.map(m => ({ role: m.role, content: m.content })) }
+      });
+
+      if (error) throw error;
+
+      const replyText = data?.aiResponse || "ขออภัย เกิดข้อผิดพลาด กรุณาลองใหม่อีกครั้ง";
+      setMsgs(prev => [...prev, { role: "assistant", content: replyText }]);
+    } catch (err) {
+      console.error("Sales Assistant error:", err);
+      setMsgs(prev => [...prev, { role: "assistant", content: "ขออภัย เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาลองใหม่อีกครั้ง" }]);
+    } finally {
+      setIsSending(false);
+    }
   }
 
   function handleAddBundle(bundle) {
@@ -3377,6 +3592,60 @@ function PageSellerAI() {
       originalPrice: bundle.normalPrice, discount: bundle.discount,
       availableUntil, createdAt: new Date().toISOString(),
     }]);
+  }
+
+  // ฟังก์ชันสำหรับเลือก/ยกเลิกการเลือกสลากเข้า Bundle
+  function toggleTicketSelection(ticketNumber) {
+    setCustomBundle(prev => {
+      const isSelected = prev.tickets.includes(ticketNumber);
+      return {
+        ...prev,
+        tickets: isSelected 
+          ? prev.tickets.filter(t => t !== ticketNumber) 
+          : [...prev.tickets, ticketNumber]
+      };
+    });
+  }
+
+  // ฟังก์ชันสำหรับยืนยันการสร้าง Custom Bundle
+  function handleCreateCustomBundle() {
+    if (customBundle.tickets.length < 2) {
+      alert("กรุณาเลือกสลากอย่างน้อย 2 ใบเพื่อจัด Bundle");
+      return;
+    }
+    if (!customBundle.price || isNaN(customBundle.price)) {
+      alert("กรุณาระบุราคา Bundle ให้ถูกต้อง");
+      return;
+    }
+
+    // คำนวณองค์ประกอบ (Fast, Medium, Slow)
+    let f = 0, m = 0, s = 0;
+    customBundle.tickets.forEach(t => {
+      const vel = stockVelocityMap[t] || 'medium';
+      if (vel === 'fast') f++;
+      else if (vel === 'slow') s++;
+      else m++;
+    });
+
+    const originalPrice = customBundle.tickets.length * 80;
+    const finalPrice = Number(customBundle.price);
+    const discount = Math.round(((originalPrice - finalPrice) / originalPrice) * 100);
+
+    const newBundle = {
+      id: Date.now(),
+      name: customBundle.name || "Custom Bundle",
+      tickets: customBundle.tickets,
+      composition: { fast: f, medium: m, slow: s },
+      price: finalPrice,
+      originalPrice: originalPrice,
+      discount: discount,
+      availableUntil: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
+      createdAt: new Date().toISOString(),
+    };
+
+    setSellerBundles(prev => [...prev, newBundle]);
+    setShowCustomModal(false);
+    setCustomBundle({ name: "", tickets: [], price: "" }); // Reset form
   }
 
   return (
@@ -3395,11 +3664,26 @@ function PageSellerAI() {
             </h3>
             <p className="text-xs text-neutral-500 mt-1">Smart bundling strategies: Fast + Medium + Slow combinations</p>
           </div>
-          <div className="bg-purple-600 text-white px-3 py-1 rounded-full text-xs font-black">POWERED BY AI</div>
+          <div className="flex items-center gap-3">
+            <button 
+              onClick={() => setShowCustomModal(true)}
+              className="bg-white border-2 border-purple-200 hover:border-purple-600 text-purple-700 px-4 py-2 rounded-xl text-xs font-black transition-all flex items-center gap-1 shadow-sm">
+              <Ic n="plus" s={14} /> สร้าง Bundle เอง
+            </button>
+            <div className="bg-purple-600 text-white px-3 py-2 rounded-xl text-xs font-black shadow-sm">POWERED BY AI</div>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {BUNDLE_SUGGESTIONS.map(bundle => (
+          {isLoadingAI ? (
+            <div className="col-span-full py-10 text-center">
+              <p className="text-sm font-bold text-purple-600 animate-pulse">🤖 AI is analyzing your live inventory to create smart bundles...</p>
+            </div>
+          ) : aiBundles.length === 0 ? (
+            <div className="col-span-full py-10 text-center">
+              <p className="text-sm font-bold text-neutral-500">Not enough varied stock (Fast/Medium/Slow) to generate smart bundles right now.</p>
+            </div>
+          ) : aiBundles.map(bundle => (
             <div key={bundle.id} className="bg-white border-2 border-purple-200 rounded-xl p-4 hover:border-purple-400 hover:shadow-md transition-all">
               {/* Header row: name + price */}
               <div className="flex items-start justify-between mb-2.5">
@@ -3416,12 +3700,12 @@ function PageSellerAI() {
                 </div>
               </div>
 
-              {/* Included Numbers */}
+              {/* Included Numbers (ดึงสีสถานะ Fast/Slow จากสต็อกจริง) */}
               <div className="flex flex-wrap gap-1 mb-2.5">
                 {bundle.tickets.map((t, i) => {
-                  const item = DETAILED_INVENTORY.find(x => x.number === t);
+                  const vel = stockVelocityMap[t] || "medium";
                   return (
-                    <span key={i} className={`text-[9px] font-mono font-black border rounded px-1.5 py-0.5 ${item?.velocity === "fast" ? "bg-green-50 border-green-200 text-green-800" : item?.velocity === "medium" ? "bg-blue-50 border-blue-200 text-blue-800" : "bg-red-50 border-red-200 text-red-800"}`}>{t}</span>
+                    <span key={i} className={`text-[9px] font-mono font-black border rounded px-1.5 py-0.5 ${vel === "fast" ? "bg-green-50 border-green-200 text-green-800" : vel === "medium" ? "bg-blue-50 border-blue-200 text-blue-800" : "bg-red-50 border-red-200 text-red-800"}`}>{t}</span>
                   );
                 })}
               </div>
@@ -3500,6 +3784,17 @@ function PageSellerAI() {
                   </div>
                 </div>
               ))}
+              {isSending && (
+                <div className="flex justify-start">
+                  <div className="rounded-lg p-3 bg-white border-2 border-purple-200 text-neutral-900 text-xs leading-relaxed">
+                    <div className="flex items-center gap-1.5 mb-1.5">
+                      <Ic n="sparkles" s={12} c="text-purple-600" />
+                      <span className="text-[9px] font-black uppercase tracking-widest text-purple-600">AI</span>
+                    </div>
+                    <span className="text-neutral-400 italic">กำลังคิดประโยคขาย...</span>
+                  </div>
+                </div>
+              )}
             </div>
             <div className="space-y-2">
               <div className="flex items-center gap-2">
@@ -3516,94 +3811,183 @@ function PageSellerAI() {
               </div>
             </div>
             <div className="flex gap-2">
-              <input type="text" placeholder="Ask me anything about your inventory, sales, or customers..."
+              <input type="text" placeholder="บอกเลขที่ขาย หรือสไตล์ที่ต้องการ เช่น 'ช่วยคิดประโยคขายเลข 89 สายมู'..."
                 value={chatInput} onChange={e => setChatInput(e.target.value)}
                 onKeyDown={e => e.key === "Enter" && sendMessage()}
-                className="flex-1 px-4 py-3 border-2 border-neutral-200 rounded-xl focus:outline-none focus:border-purple-600 text-sm transition-all" />
+                disabled={isSending}
+                className="flex-1 px-4 py-3 border-2 border-neutral-200 rounded-xl focus:outline-none focus:border-purple-600 text-sm transition-all disabled:opacity-50" />
               <button onClick={sendMessage}
-                className="px-4 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-black text-sm flex items-center gap-2 transition-all">
-                <Ic n="send" s={16} /> Send
+                disabled={isSending || !chatInput.trim()}
+                className="px-4 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-black text-sm flex items-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
+                <Ic n="send" s={16} /> ส่ง
               </button>
             </div>
           </div>
         )}
       </div>
+      {/* Custom Bundle Modal */}
+      {showCustomModal && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4" onClick={() => setShowCustomModal(false)}>
+          <div className="bg-white rounded-3xl w-full max-w-2xl max-h-[90vh] shadow-2xl flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
+            <div className="bg-gradient-to-r from-purple-600 to-purple-700 p-5 flex items-center justify-between">
+              <h3 className="text-xl font-black text-white flex items-center gap-2">
+                <Ic n="pkg" s={20} /> สร้าง Custom Bundle
+              </h3>
+              <button onClick={() => setShowCustomModal(false)} className="w-8 h-8 bg-white/20 hover:bg-white/30 rounded-lg flex items-center justify-center text-white transition-colors">
+                <Ic n="x" s={16} />
+              </button>
+            </div>
+            
+            <div className="p-6 overflow-y-auto flex-1 space-y-5">
+              {/* ส่วนกรอกชื่อและราคา */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-xs font-black text-neutral-500 uppercase tracking-widest mb-1.5 block">ชื่อ Bundle</label>
+                  <input type="text" placeholder="เช่น โปรเคลียร์สต็อก" 
+                    value={customBundle.name} onChange={e => setCustomBundle({...customBundle, name: e.target.value})}
+                    className="w-full px-4 py-3 border-2 border-neutral-200 focus:border-purple-500 rounded-xl text-sm font-bold outline-none transition-all" />
+                </div>
+                <div>
+                  <label className="text-xs font-black text-neutral-500 uppercase tracking-widest mb-1.5 block">ราคาขายสุทธิ (฿)</label>
+                  <input type="number" placeholder={`ราคาเต็ม ฿${customBundle.tickets.length * 80}`} 
+                    value={customBundle.price} onChange={e => setCustomBundle({...customBundle, price: e.target.value})}
+                    className="w-full px-4 py-3 border-2 border-neutral-200 focus:border-purple-500 rounded-xl text-sm font-bold outline-none transition-all" />
+                  <p className="text-[10px] text-purple-600 font-bold mt-1">ราคาเต็มรวม: ฿{customBundle.tickets.length * 80}</p>
+                </div>
+              </div>
+
+              {/* ส่วนเลือกสลากจากสต็อก */}
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-xs font-black text-neutral-500 uppercase tracking-widest">เลือกสลากในสต็อก ({customBundle.tickets.length} ใบ)</label>
+                </div>
+                <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-4 max-h-60 overflow-y-auto">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                    {rawStock.map(stock => {
+                      const isSelected = customBundle.tickets.includes(stock.ticket_number);
+                      const vel = stock.velocity || 'medium';
+                      return (
+                        <button key={stock.ticket_number} onClick={() => toggleTicketSelection(stock.ticket_number)}
+                          className={`p-2 border-2 rounded-xl text-center transition-all ${
+                            isSelected ? "border-purple-600 bg-purple-50" : "border-neutral-200 bg-white hover:border-purple-300"
+                          }`}>
+                          <p className={`font-mono font-black text-sm ${isSelected ? "text-purple-700" : "text-neutral-700"}`}>{stock.ticket_number}</p>
+                          <span className={`text-[8px] font-black px-1.5 py-0.5 rounded-full mt-1 inline-block ${
+                            vel === "fast" ? "bg-green-100 text-green-700" : vel === "slow" ? "bg-red-100 text-red-700" : "bg-blue-100 text-blue-700"
+                          }`}>
+                            {vel.toUpperCase()} ({stock.available})
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* ส่วนปุ่มกดยืนยัน */}
+            <div className="p-5 border-t border-neutral-200 flex gap-3">
+              <button onClick={() => setShowCustomModal(false)} className="flex-1 py-3 bg-neutral-100 hover:bg-neutral-200 text-neutral-700 rounded-xl font-black text-sm transition-all">ยกเลิก</button>
+              <button onClick={handleCreateCustomBundle} className="flex-1 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-black text-sm flex items-center justify-center gap-2 shadow-lg shadow-purple-200 transition-all">
+                <Ic n="check" s={16} /> ยืนยันการสร้าง Bundle
+              </button>
+            </div>
+          </div>
+        </div>
+      )}    
+
     </div>
   );
 }
 
-function PageCustomers() {
-  const [search, setSearch] = useState("");
-  const filtered = CUSTOMERS.filter(c => c.name.toLowerCase().includes(search.toLowerCase()) || c.email.includes(search));
-  const total = CUSTOMERS.reduce((s, c) => s + parseInt(c.totalSpent.replace(/[^\d]/g, "")), 0);
-  return (
-    <div className="space-y-8">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div><h2 className="text-3xl font-black">Customer Channel</h2><p className="text-neutral-500 mt-1">Connect with customers and track activity</p></div>
-        <button className="px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl shadow-lg shadow-purple-200 flex items-center gap-2 font-bold text-sm"><Ic n="users" s={18} /> Add Customer</button>
-      </div>
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
-        <StatCard title="Total Customers" value={CUSTOMERS.length} iconBg="bg-blue-50" icon={<Ic n="users" s={22} c="text-blue-600" />} badge="All" badgeColor="blue" />
-        <StatCard title="VIP Customers" value={CUSTOMERS.filter(c => c.status === "vip").length} iconBg="bg-amber-50" icon={<Ic n="star" s={22} c="text-amber-600" />} badge="VIP" badgeColor="amber" />
-        <StatCard title="Total Revenue" value={"฿" + total.toLocaleString()} iconBg="bg-green-50" icon={<Ic n="dollar" s={22} c="text-green-600" />} badge="+14%" badgeColor="green" />
-        <StatCard title="Return Rate" value="87%" iconBg="bg-red-50" icon={<Ic n="trending" s={22} c="text-red-600" />} badge="Excellent" badgeColor="red" />
-      </div>
-      <div className="relative">
-        <Ic n="search" s={18} c="absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400" />
-        <input type="text" placeholder="Search customers..." value={search} onChange={e => setSearch(e.target.value)} className="w-full pl-11 pr-4 py-3 border border-neutral-300 rounded-xl focus:outline-none focus:border-purple-600 transition-all" />
-      </div>
-      <div className="bg-white border border-neutral-200 rounded-2xl overflow-hidden shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left">
-            <thead><tr className="bg-neutral-50 border-b border-neutral-200">{["Customer", "Contact", "Purchases", "Spent", "Favorite", "Last Visit", "Status"].map(h => <th key={h} className="px-5 py-4 text-[10px] font-black uppercase tracking-widest text-neutral-400 whitespace-nowrap">{h}</th>)}</tr></thead>
-            <tbody className="divide-y divide-neutral-100">
-              {filtered.map(c => (
-                <tr key={c.id} className="hover:bg-purple-50/20 transition-colors">
-                  <td className="px-5 py-4"><div className="flex items-center gap-3"><div className="w-9 h-9 bg-gradient-to-br from-purple-400 to-purple-600 rounded-full flex items-center justify-center text-white text-base">👤</div><div><p className="text-sm font-bold">{c.name}</p><p className="text-xs text-neutral-400">{c.email}</p></div></div></td>
-                  <td className="px-5 py-4 text-sm text-neutral-600 whitespace-nowrap">{c.phone}</td>
-                  <td className="px-5 py-4 text-sm font-bold text-center">{c.totalPurchases}</td>
-                  <td className="px-5 py-4 text-sm font-bold text-green-600">{c.totalSpent}</td>
-                  <td className="px-5 py-4"><span className="text-xs bg-neutral-100 px-2 py-1 rounded-full whitespace-nowrap">{c.favoriteCategory}</span></td>
-                  <td className="px-5 py-4 text-sm text-neutral-500 whitespace-nowrap">{c.lastPurchase}</td>
-                  <td className="px-5 py-4"><span className={`text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap ${c.status === "vip" ? "bg-amber-50 text-amber-600 border border-amber-200" : c.status === "active" ? "bg-green-50 text-green-600" : "bg-neutral-100 text-neutral-600"}`}>{c.status === "vip" ? "⭐ VIP" : c.status === "active" ? "Active" : "Regular"}</span></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 // ── USER PROFILE PANEL ──
 function SellerProfilePanel({ onClose }) {
   const [activeTab, setActiveTab] = useState("overview");
   const [editMode, setEditMode]   = useState(false);
   const [savedToast, setSavedToast] = useState(false);
+  
+  // 1. ตั้งค่าสถานะเริ่มต้นเป็นค่าว่าง หรือ Loading
   const [profile, setProfile] = useState({
-    name: "Somkit Thananon", shop: "Somkit Lottery",
-    email: "somkit@email.com", phone: "+66 81 234 5678",
-    lineId: "@somkit_shop", handle: "@somkit.lotto",
-    desc: "จำหน่ายล็อตเตอรี่ทุกงวด ได้รับความไว้วางใจมากกว่า 3 ปี ส่งไว มีประกัน",
+    name: "Loading...", shop: "Loading...",
+    email: "", phone: "",
+    lineId: "", handle: "", desc: "",
+    tier: "bronze", created_at: ""
   });
   const [editForm, setEditForm] = useState({ ...profile });
 
-  function handleSave() {
-    setProfile({ ...editForm });
-    setEditMode(false);
-    setSavedToast(true);
-    setTimeout(() => setSavedToast(false), 2500);
+  // 2. ดึงข้อมูลจริงจากตาราง seller_profiles เมื่อเปิด Panel
+  useEffect(() => {
+    async function fetchSellerProfile() {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+
+        const { data, error } = await supabase
+          .from('seller_profiles')
+          .select('*')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+        if (error) throw error;
+        
+        if (data) {
+          const realProfile = {
+            name: data.username || "Unknown", 
+            shop: data.shop_name || "Unknown Shop",
+            email: data.email || user.email, 
+            phone: data.phone_number || "-",
+            lineId: "@" + (data.shop_name ? data.shop_name.replace(/\s/g, '').toLowerCase() : "seller"), // จำลอง Line จากชื่อร้าน
+            handle: "@" + (data.username ? data.username.replace(/\s/g, '').toLowerCase() : "seller"),
+            desc: data.shop_description || "ไม่มีคำอธิบายร้านค้า",
+            tier: data.seller_tier || "bronze",
+            created_at: data.created_at || new Date().toISOString()
+          };
+          setProfile(realProfile);
+          setEditForm(realProfile);
+        }
+      } catch (err) {
+        console.error("Error fetching seller profile:", err);
+      }
+    }
+    fetchSellerProfile();
+  }, []);
+
+  // 3. ฟังก์ชันบันทึกข้อมูลแก้ไขลงฐานข้อมูล Supabase
+  async function handleSave() {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      const { error } = await supabase
+        .from('seller_profiles')
+        .update({
+          username: editForm.name,
+          shop_name: editForm.shop,
+          phone_number: editForm.phone,
+          shop_description: editForm.desc
+        })
+        .eq('user_id', user.id);
+
+      if (error) throw error;
+
+      // ถ้าไม่มี Error ให้อัปเดต UI และโชว์แจ้งเตือน
+      setProfile({ ...editForm });
+      setEditMode(false);
+      setSavedToast(true);
+      setTimeout(() => setSavedToast(false), 2500);
+    } catch (err) {
+      console.error("Error updating seller profile:", err);
+      alert("❌ เกิดข้อผิดพลาดในการอัปเดตข้อมูลร้านค้า");
+    }
   }
 
   const TABS = [["overview","ภาพรวม"], ["payout","Payout"], ["shop","ข้อมูลร้านค้า"]];
 
-  const REV_STREAMS = [
-    { label:"Marketplace Sales", pct:68, color:"bg-purple-500" },
-    { label:"Direct Sales",      pct:20, color:"bg-blue-500"   },
-    { label:"Premium Bundles",   pct:9,  color:"bg-teal-500"   },
-    { label:"Subscriptions",     pct:3,  color:"bg-amber-500"  },
-  ];
+const REV_STREAMS = [
+  { label:"Marketplace Sales", pct:85, color:"bg-purple-500" },
+  { label:"Premium Bundles",   pct:15, color:"bg-teal-500"   },
+];
 
   const accentText = "text-purple-600";
 
@@ -3629,8 +4013,8 @@ function SellerProfilePanel({ onClose }) {
                 </p>
                 <p className="text-white/60 text-xs mt-1">{profile.handle}</p>
                 <div className="flex items-center gap-2 mt-1.5">
-                  <span className="bg-yellow-400 text-yellow-900 text-[9px] font-black px-2 py-0.5 rounded-full">⭐ GOLD</span>
-                  <span className="text-white/60 text-xs">Seller · Jan 2022</span>
+                  <span className="bg-yellow-400 text-yellow-900 text-[9px] font-black px-2 py-0.5 rounded-full">⭐ {profile.tier.toUpperCase()}</span>
+<span className="text-white/60 text-xs">Seller · {new Date(profile.created_at).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</span>
                 </div>
               </div>
             </div>
@@ -3735,8 +4119,16 @@ function SellerProfilePanel({ onClose }) {
               {/* Cash flow */}
               <div className="grid grid-cols-2 gap-3">
                 {[
-                  { label:"Cash on Hand",   value:"฿89,280", bg:"bg-green-50",  border:"border-green-200",  vc:"text-green-800",  icon:"check"    },
-                  { label:"Pending Payout", value:"฿45,600", bg:"bg-blue-50",   border:"border-blue-200",   vc:"text-blue-800",   icon:"calendar" },
+                  { 
+                    label: "Cash on Hand",   
+                    value: `฿${FINANCIAL_SUMMARY.cashOnHand.toLocaleString()}`, 
+                    bg: "bg-green-50",  border: "border-green-200",  vc: "text-green-800",  icon: "check"    
+                  },
+                  { 
+                    label: "Pending Payout", 
+                    value: `฿${FINANCIAL_SUMMARY.pendingRevenue.toLocaleString()}`, 
+                    bg: "bg-blue-50",   border: "border-blue-200",   vc: "text-blue-800",   icon: "calendar" 
+                  },
                 ].map(c => (
                   <div key={c.label} className={`${c.bg} border ${c.border} rounded-xl p-4`}>
                     <Ic n={c.icon} s={18} c={`${c.vc} mb-2`} />
@@ -3854,13 +4246,86 @@ function SellerProfilePanel({ onClose }) {
 function UserProfilePanel({ onClose, isSeller, purchaseHistory, reservations, setReservations }) {
   const [activeTab, setActiveTab] = useState("overview");
   const [editMode, setEditMode] = useState(false);
+  
+  // 1. กำหนดค่าเริ่มต้นเป็น Fallback เผื่อไว้
   const [profile, setProfile] = useState({
     name: "Somchai Thananon", email: "somchai.t@email.com",
     phone: "+66 81 234 5678", lineId: "@somchai_t",
+    tier: "Gold Tier", memberSince: "January 2025"
   });
   const [editForm, setEditForm] = useState({ ...profile });
   const [cancelConfirmId, setCancelConfirmId] = useState(null);
   const [savedToast, setSavedToast] = useState(false);
+  const [purchases, setPurchases]   = useState(null); // null = loading
+  const [wins, setWins]             = useState([]);
+  const [statsLoading, setStatsLoading] = useState(true);
+
+  // 2. เพิ่ม useEffect เพื่อดึงข้อมูลจริงเมื่อเปิด Panel นี้ขึ้นมา
+  useEffect(() => {
+    async function fetchPanelProfile() {
+      try {
+        const { data: { user }, error: authError } = await supabase.auth.getUser();
+        if (authError || !user) return;
+
+        const { data, error } = await supabase
+          .from('user_profiles')
+          .select('*')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+        if (data) {
+          const userTier = data.kyc_level === 'BASIC' ? 'Bronze Tier' : 'Gold Tier';
+          // ดึงเดือน/ปีที่สมัคร
+          const memberDate = new Date(data.created_at || new Date()).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+
+          const realProfile = {
+            name: data.username || "Unknown User",
+            email: data.email || user.email,
+            phone: data.phone_number || "-",
+            lineId: "@" + (data.username ? data.username.replace(/\s/g, '').toLowerCase() : "user"),
+            tier: userTier,
+            memberSince: memberDate
+          };
+
+          setProfile(realProfile);
+          setEditForm(realProfile);
+        }
+      } catch (err) {
+        console.error("Error fetching profile in UserProfilePanel:", err);
+      }
+    }
+
+    async function fetchStats() {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+        const [{ data: purchasesData }, { data: winsData }] = await Promise.all([
+          supabase.from('purchases').select('*').eq('user_id', user.id),
+          supabase.from('winning_history').select('*').eq('user_id', user.id)
+        ]);
+        setPurchases(purchasesData ?? []);
+        setWins(winsData ?? []);
+      } catch (err) {
+        console.error("Error fetching stats:", err);
+        setPurchases([]);
+      } finally {
+        setStatsLoading(false);
+      }
+    }
+
+    if (!isSeller) {
+      fetchPanelProfile();
+      fetchStats();
+    }
+  }, [isSeller]);
+  // Derived stats จาก real purchases + wins
+  const totalTickets  = purchases?.length ?? 0;
+  const totalSpent    = purchases?.reduce((s, p) => s + Number(p.price), 0) ?? 0;
+  const totalWon      = wins?.reduce((s, w) => s + Number(w.prize_amount), 0) ?? 0;
+  const roi           = totalSpent > 0
+    ? (((totalWon - totalSpent) / totalSpent) * 100).toFixed(0)
+    : '0';
+  const roiLabel      = `${roi >= 0 ? '+' : ''}${roi}%`;
 
   if (isSeller) return <SellerProfilePanel onClose={onClose} />;
 
@@ -3871,18 +4336,44 @@ function UserProfilePanel({ onClose, isSeller, purchaseHistory, reservations, se
   };
   const statusLabel = { pending: "⏳ รอจับคู่", matched: "✓ จับคู่แล้ว", expired: "หมดอายุ" };
 
-  function handleSaveProfile() {
-    setProfile({ ...editForm });
-    setEditMode(false);
-    setSavedToast(true);
-    setTimeout(() => setSavedToast(false), 2500);
+  // 3. ฟังก์ชันบันทึกข้อมูล (อัปเดตไปที่ Supabase ด้วย)
+  async function handleSaveProfile() {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        await supabase
+          .from('user_profiles')
+          .update({
+            username: editForm.name,
+            phone_number: editForm.phone
+          })
+          .eq('user_id', user.id);
+      }
+      
+      setProfile({ ...editForm });
+      setEditMode(false);
+      setSavedToast(true);
+      setTimeout(() => setSavedToast(false), 2500);
+    } catch (err) {
+      console.error("Error updating profile:", err);
+      alert("เกิดข้อผิดพลาดในการบันทึกข้อมูล");
+    }
   }
 
-  function handleCancelReservation(id) {
+  async function handleCancelReservation(id) {
+  try {
+    const { error } = await supabase
+      .from('reservations')
+      .update({ status: 'cancelled' })
+      .eq('id', id);
+    if (error) throw error;
     setReservations(rs => rs.filter(r => r.id !== id));
     setCancelConfirmId(null);
+  } catch (err) {
+    console.error("Error cancelling reservation:", err);
+    alert("เกิดข้อผิดพลาดในการยกเลิก กรุณาลองใหม่อีกครั้ง");
   }
-
+}
   const accentBg = isSeller ? "bg-gradient-to-r from-purple-600 to-purple-700" : "bg-gradient-to-r from-red-600 to-red-700";
   const accentText = isSeller ? "text-purple-600" : "text-red-600";
   const accentBorder = isSeller ? "border-purple-600" : "border-red-600";
@@ -3904,10 +4395,10 @@ function UserProfilePanel({ onClose, isSeller, purchaseHistory, reservations, se
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center text-2xl">👤</div>
             <div>
-              <p className="font-black text-lg">{profile.name.split(" ")[0]} {profile.name.split(" ")[1]?.[0]}.</p>
+              <p className="font-black text-lg">{profile.name.split(" ")[0]} {profile.name.split(" ")[1]?.[0] || ''}.</p>
               <div className="flex items-center gap-2">
-                <span className="bg-yellow-400 text-yellow-900 text-[9px] font-black px-2 py-0.5 rounded-full">⭐ GOLD</span>
-                <span className="text-white/60 text-xs">{isSeller ? "Seller" : "Member"} · Jan 2025</span>
+                <span className={`bg-yellow-400 text-yellow-900 text-[9px] font-black px-2 py-0.5 rounded-full`}>⭐ {profile.tier.split(' ')[0].toUpperCase()}</span>
+                <span className="text-white/60 text-xs">{isSeller ? "Seller" : "Member"} · {profile.memberSince.split(' ')[1]}</span>
               </div>
             </div>
           </div>
@@ -3918,7 +4409,11 @@ function UserProfilePanel({ onClose, isSeller, purchaseHistory, reservations, se
 
         {/* Stats strip */}
         <div className="grid grid-cols-3 border-b border-neutral-100">
-          {[["147", "ซื้อทั้งหมด"], ["฿42,500", "ชนะรวม"], ["+136%", "ROI"]].map(([v, l]) => (
+          {[
+              [statsLoading ? "..." : String(totalTickets),                            "ซื้อทั้งหมด"],
+              [statsLoading ? "..." : `฿${totalWon.toLocaleString()}`,                "ชนะรวม"],
+              [statsLoading ? "..." : roiLabel,                                        "ROI"],
+            ].map(([v, l]) => (
             <div key={l} className="py-3 text-center border-r border-neutral-100 last:border-r-0">
               <p className="text-base font-black text-neutral-900">{v}</p>
               <p className="text-[10px] text-neutral-400 font-bold">{l}</p>
@@ -3947,7 +4442,11 @@ function UserProfilePanel({ onClose, isSeller, purchaseHistory, reservations, se
                 {[
                   { label: "การจองที่รอ", value: reservations.filter(r => r.status === "pending").length, icon: "star", color: "text-amber-600", bg: "bg-amber-50" },
                   { label: "จับคู่แล้ว", value: reservations.filter(r => r.status === "matched").length, icon: "check", color: "text-green-600", bg: "bg-green-50" },
-                  { label: "ตั๋วในตะกร้า", value: 3, icon: "cart", color: "text-blue-600", bg: "bg-blue-50" },
+                  { label: "ซื้อเดือนนี้", value: statsLoading ? '...' : purchases?.filter(p => {
+                                const d = new Date(p.purchase_date);
+                                const now = new Date();
+                                return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+                              }).length ?? 0, icon: "cart", color: "text-blue-600", bg: "bg-blue-50"  },
                   { label: "Auto-Renew", value: reservations.filter(r => r.autoRenew).length, icon: "repeat", color: "text-purple-600", bg: "bg-purple-50" },
                 ].map(c => (
                   <div key={c.label} className="bg-white border border-neutral-200 rounded-xl p-4 flex items-center gap-3">
@@ -4001,27 +4500,29 @@ function UserProfilePanel({ onClose, isSeller, purchaseHistory, reservations, se
                 <div className="px-4 pb-4 space-y-3">
                   {[
                     { key: "name",  label: "ชื่อ-นามสกุล", type: "text" },
-                    { key: "email", label: "อีเมล",        type: "email" },
+                    { key: "email", label: "อีเมล",        type: "email", disabled: true }, // ไม่ให้แก้อีเมลตรงนี้
                     { key: "phone", label: "เบอร์โทร",     type: "tel" },
                     { key: "lineId",label: "Line ID",      type: "text" },
                   ].map(f => (
                     <div key={f.key}>
                       <p className="text-[10px] text-neutral-400 font-bold mb-1">{f.label}</p>
-                      {editMode
+                      {editMode && !f.disabled
                         ? <input
                             type={f.type}
                             value={editForm[f.key]}
                             onChange={e => setEditForm(p => ({ ...p, [f.key]: e.target.value }))}
                             className="w-full px-3 py-2 border-2 border-neutral-200 focus:border-red-400 rounded-lg text-sm font-bold outline-none transition-all"
                           />
-                        : <p className="text-sm font-bold text-neutral-800">{profile[f.key]}</p>
+                        : <p className={`text-sm font-bold ${f.disabled && editMode ? 'text-neutral-400' : 'text-neutral-800'}`}>{profile[f.key]}</p>
                       }
                     </div>
                   ))}
-                  {/* Non-editable */}
+                 {/* Non-editable */}
                   <div>
-                    <p className="text-[10px] text-neutral-400 font-bold mb-1">ระดับสมาชิก</p>
-                    <p className="text-sm font-bold text-neutral-800">Gold Tier · สมัครเมื่อ January 2025</p>
+                    <p className="text-[10px] text-neutral-400 font-bold mb-1">Seller Tier</p>
+                    <p className="text-sm font-bold text-neutral-800 capitalize">
+                      {profile.seller_tier} Seller · สมัครเมื่อ {new Date(profile.created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -4115,36 +4616,48 @@ function UserProfilePanel({ onClose, isSeller, purchaseHistory, reservations, se
           {/* ── HISTORY TAB ── */}
           {activeTab === "history" && (
             <div className="p-5 space-y-3">
-              <p className="text-xs font-black text-neutral-500 uppercase tracking-widest">ประวัติการซื้อ ({purchaseHistory.length} รายการ)</p>
+              <p className="text-xs font-black text-neutral-500 uppercase tracking-widest">ประวัติการซื้อ ({purchases === null ? '...' : (purchases?.length ?? 0)} รายการ)</p>
               {purchaseHistory.length === 0 && (
                 <div className="text-center py-10 text-neutral-400">
                   <Ic n="ticket" s={32} c="text-neutral-200 mx-auto mb-3" />
                   <p className="font-bold text-sm">ยังไม่มีประวัติการซื้อ</p>
                 </div>
               )}
-              {purchaseHistory.map((p, i) => (
-                <div key={i} className="bg-white border border-neutral-200 rounded-xl p-4 flex items-center gap-4">
-                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                    p.result === "won" ? "bg-green-100" : p.result === "pending" ? "bg-amber-100" : "bg-neutral-100"
-                  }`}>
-                    <Ic n={p.result === "won" ? "trophy" : p.result === "pending" ? "calendar" : "ticket"} s={20}
-                      c={p.result === "won" ? "text-green-600" : p.result === "pending" ? "text-amber-600" : "text-neutral-400"} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="font-black font-mono text-base text-neutral-900">{p.number}</p>
-                    <p className="text-[10px] text-neutral-400">{p.draw} · {p.date}</p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    {p.result === "won"
-                      ? <p className="text-sm font-black text-green-600">{p.prize}</p>
-                      : p.result === "pending"
-                        ? <span className="text-[10px] font-black bg-amber-50 text-amber-600 border border-amber-200 px-2 py-1 rounded-lg">⏳ รอผล</span>
-                        : <p className="text-sm font-black text-neutral-300">ไม่ถูก</p>
-                    }
-                    <p className="text-[10px] text-neutral-400 mt-0.5">ซื้อ ฿{p.price}</p>
-                  </div>
-                </div>
-              ))}
+              {purchases === null ? (
+  // Loading
+  [...Array(3)].map((_, i) => (
+    <div key={i} className="h-16 bg-neutral-100 rounded-xl animate-pulse" />
+  ))
+) : purchases.length === 0 ? null : (
+  [...purchases]
+    .sort((a, b) => new Date(b.purchase_date) - new Date(a.purchase_date))
+    .map((p, i) => {
+      const wonEntry = wins.find(w => w.ticket_number === p.ticket_number);
+      const result   = wonEntry ? 'won' : 'none';
+      return (
+        <div key={i} className="bg-white border border-neutral-200 rounded-xl p-4 flex items-center gap-4">
+          <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+            result === 'won' ? "bg-green-100" : "bg-neutral-100"
+          }`}>
+            <Ic n={result === 'won' ? "trophy" : "ticket"} s={20}
+              c={result === 'won' ? "text-green-600" : "text-neutral-400"} />
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="font-black font-mono text-base text-neutral-900">{p.ticket_number}</p>
+            <p className="text-[10px] text-neutral-400">
+              {new Date(p.purchase_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+            </p>
+          </div>
+          <div className="text-right shrink-0">
+            {result === 'won'
+              ? <p className="text-sm font-black text-green-600">+฿{Number(wonEntry.prize_amount).toLocaleString()}</p>
+              : <p className="text-sm font-black text-neutral-300">ไม่ถูก</p>
+            }
+            <p className="text-[10px] text-neutral-400 mt-0.5">ซื้อ ฿{Number(p.price).toLocaleString()}</p>
+          </div>
+        </div>
+      );
+    }))} 
             </div>
           )}
         </div>
@@ -4152,6 +4665,7 @@ function UserProfilePanel({ onClose, isSeller, purchaseHistory, reservations, se
     </div>
   );
 }
+
 
 // ── NOTIFICATION BELL COMPONENT ──
 function NotifBell({ notifications, setNotifications }) {
@@ -4253,34 +4767,105 @@ function NotifBell({ notifications, setNotifications }) {
 
 // ── LANDING PAGE ──
 function LandingPage({ onLogin }) {
-  const [mode, setMode]       = useState("select"); // select | member | seller
-  const [email, setEmail]     = useState("");
+  const [mode, setMode] = useState("select"); // select | member | seller
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError]     = useState("");
+  const [error, setError] = useState("");
+
+  // State สำหรับเก็บข้อมูลสายมู
+  const [isSignUpMode, setIsSignUpMode] = useState(false);
+  const [username, setUsername] = useState("");
+  const [phone, setPhone] = useState("");
+  const [birthDate, setBirthDate] = useState("");
+  const [birthTime, setBirthTime] = useState("");
+  const [faith, setFaith] = useState("ganesha");
+  const [customFaith, setCustomFaith] = useState(""); // สำหรับพิมพ์องค์ความศรัทธาเอง
+  const [dreamStyle, setDreamStyle] = useState("THAI_TRADITIONAL");
+  // Seller-specific register fields
+  const [shopName, setShopName] = useState("");
+  const [shopDescription, setShopDescription] = useState("");
 
   const DEMO = {
     member: { email: "member@lottophy.com", password: "password123" },
     seller: { email: "seller@lottophy.com", password: "password123" },
   };
 
-  // ฟังก์ชันใหม่ที่เชื่อมกับ Supabase
   async function handleAuth(role, isSignUp) {
     if (!email || !password) {
       setError("กรุณากรอกอีเมลและรหัสผ่าน");
       return;
     }
+    
+    // ตรวจสอบข้อมูลโหมดสมัครสมาชิก
+    if (isSignUp) {
+  if (role === "seller") {
+    if (!shopName || !username || !phone) {
+      setError("กรุณากรอกข้อมูลร้านค้าให้ครบถ้วน");
+      return;
+    }
+  } else {
+    if (!username || !phone || !birthDate) {
+      setError("กรุณากรอกข้อมูลส่วนตัวให้ครบถ้วนเพื่อสมัครสมาชิก");
+      return;
+      }
+    if (faith === "other" && !customFaith.trim()) {
+      setError("กรุณาระบุองค์ความศรัทธาของคุณ");
+      return;
+      }
+    }
+  }
+
     setError("");
     setLoading(true);
     try {
       if (isSignUp) {
-        const { error: signUpError } = await supabase.auth.signUp({ email, password });
+        // 1. สร้างบัญชีผู้ใช้ในระบบ Auth
+        const { data: authData, error: signUpError } = await supabase.auth.signUp({ email, password });
         if (signUpError) throw signUpError;
-        alert("🎉 สมัครสมาชิกสำเร็จ! กรุณากดปุ่มเข้าสู่ระบบอีกครั้งเพื่อเริ่มต้นใช้งาน");
-      } else {
+
+        if (role === "seller") {
+          // 2a. Insert seller_profiles
+          const { error: dbError } = await supabase
+            .from('seller_profiles')
+            .insert([{
+              user_id:          authData.user.id,
+              shop_name:        shopName,
+              username:         username,
+              email:            email,
+              phone_number:     phone,
+              shop_description: shopDescription,
+              seller_tier:      'bronze',
+              is_verified:      false,
+            }]);
+          if (dbError) throw dbError;
+          alert("🏪 สมัครร้านค้าสำเร็จ! กรุณาเข้าสู่ระบบเพื่อเริ่มจัดการร้านค้า");
+        } else {
+          // 2b. Insert user_profiles (member เดิม)
+          const finalFaith = faith === "other" ? customFaith.trim() : faith;
+          const { error: dbError } = await supabase
+            .from('user_profiles')
+            .insert([{
+              user_id:                   authData.user.id,
+              username:                  username,
+              phone_number:              phone,
+              email:                     email,
+              profile_image_url:         `https://api.dicebear.com/7.x/avataaars/svg?seed=${authData.user.id}`,
+              is_verified:               true,
+              kyc_level:                 "BASIC",
+              birth_date:                birthDate,
+              zodiac_sign:               "ARIES",
+              lucky_elements:            { element: "fire", lucky_color: "red", unlucky_color: "black" },
+              faith_interests:           { primary: finalFaith, others: [] },
+              dream_interpretation_style: dreamStyle
+            }]);
+          if (dbError) throw dbError;
+          alert("🎉 สมัครสมาชิกและผูกดวงสำเร็จ! กรุณากดปุ่มเข้าสู่ระบบอีกครั้งเพื่อเริ่มต้นใช้งาน");
+        }setIsSignUpMode(false);} else {
+        // 3. กรณีเข้าสู่ระบบ (Login)
         const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
         if (signInError) throw signInError;
-        onLogin(role); // ล็อกอินสำเร็จ เข้าสู่แอปหลัก
+        onLogin(role); 
       }
     } catch (err) {
       setError(err.message === "Invalid login credentials" ? "อีเมลหรือรหัสผ่านไม่ถูกต้อง" : err.message);
@@ -4297,7 +4882,6 @@ function LandingPage({ onLogin }) {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-red-50 via-white to-orange-50 flex flex-col">
-      {/* ── Hero header (เหมือนเดิม) ── */}
       <div className="bg-gradient-to-r from-red-700 via-red-600 to-red-500 text-white py-12 px-6 text-center relative overflow-hidden">
         <div className="absolute inset-0 opacity-10">
           {[...Array(20)].map((_, i) => (
@@ -4320,22 +4904,20 @@ function LandingPage({ onLogin }) {
 
       <div className="flex-1 flex items-center justify-center p-6">
         <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md border border-neutral-100 overflow-hidden">
-          {/* Select Mode */}
           {mode === "select" && (
             <div className="p-8">
               <h2 className="text-2xl font-black text-neutral-900 text-center mb-2">เข้าสู่ระบบ</h2>
               <p className="text-sm text-neutral-500 text-center mb-8">เลือกประเภทบัญชีของคุณ</p>
               <div className="grid grid-cols-2 gap-4">
-                <button onClick={() => { setMode("member"); setEmail(""); setPassword(""); setError(""); }} className="group flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-neutral-200 hover:border-red-400 hover:bg-red-50 transition-all">
+                <button onClick={() => { setMode("member"); setEmail(""); setPassword(""); setError(""); setIsSignUpMode(false); }} className="group flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-neutral-200 hover:border-red-400 hover:bg-red-50 transition-all">
                   <div className="w-16 h-16 bg-gradient-to-br from-red-500 to-red-600 rounded-2xl flex items-center justify-center shadow-lg shadow-red-200 group-hover:scale-105 transition-transform"><span className="text-3xl">🎟️</span></div>
                   <div className="text-center"><p className="font-black text-neutral-900 text-sm">Member</p><p className="text-[10px] text-neutral-500 mt-0.5">ซื้อล็อตเตอรี่</p></div>
                 </button>
-                <button onClick={() => { setMode("seller"); setEmail(""); setPassword(""); setError(""); }} className="group flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-neutral-200 hover:border-purple-400 hover:bg-purple-50 transition-all">
+                <button onClick={() => { setMode("seller"); setEmail(""); setPassword(""); setError(""); setIsSignUpMode(false); }} className="group flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-neutral-200 hover:border-purple-400 hover:bg-purple-50 transition-all">
                   <div className="w-16 h-16 bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl flex items-center justify-center shadow-lg shadow-purple-200 group-hover:scale-105 transition-transform"><span className="text-3xl">🏪</span></div>
                   <div className="text-center"><p className="font-black text-neutral-900 text-sm">Seller</p><p className="text-[10px] text-neutral-500 mt-0.5">จัดการร้านค้า</p></div>
                 </button>
               </div>
-              {/* Features */}
               <div className="mt-8 space-y-2.5">
                 {[ { icon:"🤖", text:"AI วิเคราะห์เลขเด็ดจากหลายแหล่ง" }, { icon:"🔔", text:"แจ้งเตือนผลรางวัลและ Hot Numbers" }, { icon:"📊", text:"วิเคราะห์สถิติส่วนตัว Personal Insights" } ].map((f, i) => (
                   <div key={i} className="flex items-center gap-3 bg-neutral-50 rounded-xl p-3"><span className="text-lg">{f.icon}</span><p className="text-xs font-bold text-neutral-700">{f.text}</p></div>
@@ -4344,7 +4926,6 @@ function LandingPage({ onLogin }) {
             </div>
           )}
 
-          {/* Login Form */}
           {(mode === "member" || mode === "seller") && (() => {
             const isSell = mode === "seller";
             const accent = isSell ? "from-purple-600 to-purple-700" : "from-red-600 to-red-700";
@@ -4353,27 +4934,93 @@ function LandingPage({ onLogin }) {
             return (
               <>
                 <div className={`bg-gradient-to-r ${accent} p-6 text-white`}>
-                  <button onClick={() => setMode("select")} className="flex items-center gap-1.5 text-white/70 hover:text-white text-xs font-bold mb-4 transition-colors"><Ic n="chevL" s={14} /> กลับ</button>
+                  <button onClick={() => { setMode("select"); setIsSignUpMode(false); }} className="flex items-center gap-1.5 text-white/70 hover:text-white text-xs font-bold mb-4 transition-colors"><Ic n="chevL" s={14} /> กลับ</button>
                   <div className="flex items-center gap-3">
                     <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center text-2xl">{isSell ? "🏪" : "🎟️"}</div>
-                    <div><h2 className="text-xl font-black">{isSell ? "Seller Login" : "Member Login"}</h2><p className="text-white/70 text-xs">{isSell ? "จัดการสต็อกและรายได้" : "ซื้อ จอง และติดตามผล"}</p></div>
+                    <div>
+                      <h2 className="text-xl font-black">{isSignUpMode ? (isSell ? "Seller Register" : "Member Register") : (isSell ? "Seller Login" : "Member Login")}</h2>
+                      <p className="text-white/70 text-xs">{isSignUpMode ? "กรอกข้อมูลเพื่อรับสิทธิพิเศษ" : (isSell ? "จัดการสต็อกและรายได้" : "ซื้อ จอง และติดตามผล")}</p>
+                    </div>
                   </div>
                 </div>
 
                 <div className="p-6 space-y-4">
-                  <button onClick={() => fillDemo(mode)} className={`w-full flex items-center gap-2 p-3 rounded-xl border-2 border-dashed ${isSell ? "border-purple-200 bg-purple-50 text-purple-700 hover:bg-purple-100" : "border-red-200 bg-red-50 text-red-700 hover:bg-red-100"} transition-all`}>
-                    <Ic n="zap" s={14} />
-                    <div className="text-left flex-1"><p className="text-xs font-black">กดเพื่อทดสอบบัญชี Demo</p><p className="text-[10px] opacity-70">{DEMO[mode].email}</p></div>
-                    <Ic n="chevR" s={12} />
-                  </button>
 
+
+                  {isSignUpMode && (
+  <>
+    {isSell ? (
+      // ── Seller Register Fields ──
+      <>
+        <div>
+          <p className="text-[10px] font-black text-neutral-500 uppercase tracking-widest mb-1.5">ชื่อร้านค้า *</p>
+          <input type="text" value={shopName} onChange={e => setShopName(e.target.value)} placeholder="เช่น ร้านหวยดีมีโชค" className={`w-full px-4 py-3 border-2 ${border} rounded-xl text-sm font-bold outline-none transition-all`} />
+        </div>
+        <div>
+          <p className="text-[10px] font-black text-neutral-500 uppercase tracking-widest mb-1.5">ชื่อผู้ดูแลร้าน *</p>
+          <input type="text" value={username} onChange={e => setUsername(e.target.value)} placeholder="เช่น สมชาย ใจดี" className={`w-full px-4 py-3 border-2 ${border} rounded-xl text-sm font-bold outline-none transition-all`} />
+        </div>
+        <div>
+          <p className="text-[10px] font-black text-neutral-500 uppercase tracking-widest mb-1.5">เบอร์โทรศัพท์ *</p>
+          <input type="tel" value={phone} maxLength={10} onChange={e => setPhone(e.target.value.replace(/\D/g, ""))} placeholder="080xxxxxxx" className={`w-full px-4 py-3 border-2 ${border} rounded-xl text-sm font-bold outline-none transition-all`} />
+        </div>
+        <div>
+          <p className="text-[10px] font-black text-neutral-500 uppercase tracking-widest mb-1.5">คำอธิบายร้าน</p>
+          <textarea value={shopDescription} onChange={e => setShopDescription(e.target.value)} placeholder="เช่น จำหน่ายหวยทุกงวด มีเลขเด็ดแนะนำ" rows={3} className={`w-full px-4 py-3 border-2 ${border} rounded-xl text-sm font-bold outline-none transition-all resize-none`} />
+        </div>
+      </>
+    ) : (
+      // ── Member Register Fields (เดิม ไม่ต้องแก้) ──
+      <>
+        <div>
+          <p className="text-[10px] font-black text-neutral-500 uppercase tracking-widest mb-1.5">ชื่อ-นามสกุล</p>
+          <input type="text" value={username} onChange={e => setUsername(e.target.value)} placeholder="เช่น ปิติ ยินดี" className={`w-full px-4 py-3 border-2 ${border} rounded-xl text-sm font-bold outline-none transition-all`} />
+        </div>
+        <div>
+          <p className="text-[10px] font-black text-neutral-500 uppercase tracking-widest mb-1.5">เบอร์โทรศัพท์</p>
+          <input type="tel" value={phone} maxLength={10} onChange={e => setPhone(e.target.value.replace(/\D/g, ""))} placeholder="080xxxxxxx" className={`w-full px-4 py-3 border-2 ${border} rounded-xl text-sm font-bold outline-none transition-all`} />
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <p className="text-[10px] font-black text-neutral-500 uppercase tracking-widest mb-1.5">วันเกิด</p>
+            <input type="date" value={birthDate} onChange={e => setBirthDate(e.target.value)} className={`w-full px-4 py-3 border-2 ${border} rounded-xl text-sm font-bold outline-none transition-all`} />
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <p className="text-[10px] font-black text-neutral-500 uppercase tracking-widest mb-1.5">องค์ความศรัทธา</p>
+            <select value={faith} onChange={e => { setFaith(e.target.value); if (e.target.value !== "other") setCustomFaith(""); }} className={`w-full px-4 py-3 border-2 ${border} rounded-xl text-sm font-bold outline-none transition-all bg-white`}>
+              <option value="ganesha">พระพิฆเนศ</option>
+              <option value="naga">พญานาค</option>
+              <option value="tao_ves">ท้าวเวสสุวรรณ</option>
+              <option value="other">อื่นๆ (โปรดระบุ)</option>
+            </select>
+            {faith === "other" && (
+              <div className="mt-2">
+                <input type="text" value={customFaith} onChange={e => setCustomFaith(e.target.value)} placeholder="เพิ่มความศรัทธาของคุณ..." className={`w-full px-4 py-3 border-2 ${border} rounded-xl text-sm font-bold outline-none transition-all bg-neutral-50 focus:bg-white`} />
+              </div>
+            )}
+          </div>
+          <div>
+            <p className="text-[10px] font-black text-neutral-500 uppercase tracking-widest mb-1.5">ตำราทำนายฝัน</p>
+            <select value={dreamStyle} onChange={e => setDreamStyle(e.target.value)} className={`w-full px-4 py-3 border-2 ${border} rounded-xl text-sm font-bold outline-none transition-all bg-white`}>
+              <option value="THAI_TRADITIONAL">ตำราไทยโบราณ</option>
+              <option value="CHINESE">ตำราจีน</option>
+              <option value="PSYCHOLOGY">จิตวิทยา</option>
+            </select>
+          </div>
+        </div>
+      </>
+    )}
+  </>
+)}
                   <div>
                     <p className="text-[10px] font-black text-neutral-500 uppercase tracking-widest mb-1.5">อีเมล</p>
                     <input type="email" value={email} onChange={e => { setEmail(e.target.value); setError(""); }} placeholder="your@email.com" className={`w-full px-4 py-3 border-2 ${border} rounded-xl text-sm font-bold outline-none transition-all`} />
                   </div>
                   <div>
                     <p className="text-[10px] font-black text-neutral-500 uppercase tracking-widest mb-1.5">รหัสผ่าน</p>
-                    <input type="password" value={password} onChange={e => { setPassword(e.target.value); setError(""); }} placeholder="••••••••" onKeyDown={e => e.key === "Enter" && handleAuth(mode, false)} className={`w-full px-4 py-3 border-2 ${border} rounded-xl text-sm font-bold outline-none transition-all`} />
+                    <input type="password" value={password} onChange={e => { setPassword(e.target.value); setError(""); }} placeholder="••••••••" onKeyDown={e => e.key === "Enter" && handleAuth(mode, isSignUpMode)} className={`w-full px-4 py-3 border-2 ${border} rounded-xl text-sm font-bold outline-none transition-all`} />
                   </div>
 
                   {error && (
@@ -4383,12 +5030,15 @@ function LandingPage({ onLogin }) {
                     </div>
                   )}
 
-                  <button onClick={() => handleAuth(mode, false)} disabled={loading} className={`w-full py-3.5 rounded-xl font-black text-white text-sm shadow-lg transition-all ${btn} ${loading ? "opacity-70 cursor-not-allowed" : ""}`}>
-                    {loading ? "กำลังโหลด..." : `เข้าสู่ระบบ ${isSell ? "Seller" : "Member"}`}
+                  <button onClick={() => handleAuth(mode, isSignUpMode)} disabled={loading} className={`w-full py-3.5 rounded-xl font-black text-white text-sm shadow-lg transition-all ${btn} ${loading ? "opacity-70 cursor-not-allowed" : ""}`}>
+                    {loading ? "กำลังดำเนินการ..." : isSignUpMode ? "สมัครสมาชิก" : `เข้าสู่ระบบ ${isSell ? "Seller" : "Member"}`}
                   </button>
 
                   <p className="text-center text-[10px] text-neutral-400 mt-4">
-                    ยังไม่มีบัญชี? <button onClick={() => handleAuth(mode, true)} disabled={loading} className={`font-black hover:underline ml-1 ${isSell ? "text-purple-600" : "text-red-600"}`}>คลิกเพื่อสมัครสมาชิก</button>
+                    {isSignUpMode ? "มีบัญชีอยู่แล้ว?" : "ยังไม่มีบัญชี?"}
+                    <button onClick={() => { setIsSignUpMode(!isSignUpMode); setError(""); }} disabled={loading} className={`font-black hover:underline ml-1 ${isSell ? "text-purple-600" : "text-red-600"}`}>
+                      {isSignUpMode ? "เข้าสู่ระบบเลย" : "คลิกเพื่อสมัครสมาชิก"}
+                    </button>
                   </p>
                 </div>
               </>
@@ -4400,16 +5050,51 @@ function LandingPage({ onLogin }) {
     </div>
   );
 }
-
 // ── MAIN APP ──
 export default function LottoPhy() {
   const [session, setSession] = useState(null);
   const [userRole, setUserRole] = useState("member");
+  const [latestDraw, setLatestDraw] = useState(null); // null = loading
+  useEffect(() => {
+    async function fetchLatestDraw() {
+      try {
+        const { data, error } = await supabase
+          .from('history_prize_1')
+          .select('dd, mm, yyyy, prize_1st, prize_2digit_top, prize_2digit_bottom, prize_3digit_top, prize_3digit_front, prize_3digit_front2, prize_3digit_back, prize_3digit_back2');
+        if (error) throw error;
+        // sort client-side เพราะ Supabase ไม่รองรับ .order() กับ column ชื่อ uppercase
+        const latest = (data ?? []).sort((a, b) =>
+          new Date(`${b.yyyy}-${b.mm}-${b.dd}`) - new Date(`${a.yyyy}-${a.mm}-${a.dd}`)
+        )[0];
+        if (!latest) return;
+        setLatestDraw({
+          date:            new Date(`${latest.yyyy}-${latest.mm}-${latest.dd}`)
+                             .toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+          firstPrize:      latest.prize_1st,
+          twoDigits:       latest.prize_2digit_top,
+          twoDigitsTop:    latest.prize_2digit_top,
+          twoDigitsBottom: latest.prize_2digit_bottom,
+          threeDigitTop:   latest.prize_3digit_top,
+          threeDigits: [
+            latest.prize_3digit_front,
+            latest.prize_3digit_front2,
+            latest.prize_3digit_back,
+            latest.prize_3digit_back2,
+          ],
+          prizePool: '฿6,000,000',
+        });
+      } catch (err) {
+        console.error("Error fetching latest draw:", err);
+      }
+    }
+    fetchLatestDraw();
+  }, []);
   const [activePage, setActivePage] = useState("marketplace");
   const [cart, setCart] = useState([]);
   const [showCart, setShowCart] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [showProfile, setShowProfile] = useState(false);
+  const [showChurnPopup, setShowChurnPopup] = useState(false);
 
   // Supabase Auth Listener
   useEffect(() => {
@@ -4418,32 +5103,60 @@ export default function LottoPhy() {
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
+      if (session?.user) {
+        supabase
+          .from('seller_profiles')
+          .select('id')
+          .eq('user_id', session.user.id)
+          .limit(1)
+          .maybeSingle()
+          .then(({ data }) => setUserRole(data ? 'seller' : 'member'));
+      } else {
+        setUserRole('member');
+      }
     });
     return () => subscription.unsubscribe();
   }, []);
+
+  // ── Churn Retention Popup: แสดงทุกครั้งที่ login ──
+  useEffect(() => {
+    if (session?.user?.id === "2b93e2e4-2799-417d-8a34-fff3c3ed63a3") {
+      setShowChurnPopup(true);
+    } else {
+      setShowChurnPopup(false);
+    }
+  }, [session]);
 
   const handleLogout = async () => {
     await supabase.auth.signOut();
     setActivePage("marketplace"); // รีเซ็ตหน้ากลับไปเริ่มต้น
   };
 
-  const [notifications, setNotifications] = useState([
-    { id:1, type:"reservation", read:false, time:"2 นาทีที่แล้ว",  title:"จองสำเร็จ! 🎉",              body:"จองเลข ??42?? งวด 1 เม.ย. 2569 เรียบร้อยแล้ว ชำระมัดจำ ฿40 แล้ว" },
-    { id:2, type:"result",      read:false, time:"1 ชั่วโมงที่แล้ว", title:"ผลรางวัลงวด 16 มี.ค. 2569",  body:"เลข 428604 — ถูกรางวัล 2 ตัวท้าย ฿2,000 🏆 ยินดีด้วย!" },
-    { id:3, type:"result",      read:false, time:"1 ชั่วโมงที่แล้ว", title:"ผลรางวัลงวด 16 มี.ค. 2569",  body:"เลข 112233 — ไม่ถูกรางวัล 😢 ลองใหม่งวดหน้านะ" },
-    { id:4, type:"hotNumber",   read:true,  time:"3 ชั่วโมงที่แล้ว", title:"🔥 Hot Number Alert",         body:"เลข 888888 กำลังเป็นที่นิยม match score 96% — มีเหลือแค่ 3 ใบ!" },
-    { id:5, type:"nextDraw",    read:true,  time:"6 ชั่วโมงที่แล้ว", title:"⏰ งวดถัดไปใกล้มาแล้ว",      body:"งวดที่ 1 เมษายน 2569 อีก 13 วัน อย่าลืมซื้อหวยก่อนหมดเขต!" },
-    { id:6, type:"hotNumber",   read:true,  time:"1 วันที่แล้ว",     title:"🔥 Hot Number Alert",         body:"เลข 159231 trending จาก Ai Mae Nam Nueng ราคา ฿80" },
-  ]);
+  const [notifications, setNotifications] = useState([]);
 
+  // เพิ่ม useEffect เพื่อแยกการแจ้งเตือนระหว่าง Seller และ Member
+  useEffect(() => {
+    if (userRole === "seller") {
+      setNotifications([
+        { id:1, type:"reservation", read:false, time:"10 นาทีที่แล้ว",  title:"💰 ยอดขายใหม่เข้าแล้ว!",   body:"คุณเพิ่งขายเลข 428604 ได้ 2 ใบ รับยอดเงิน ฿160 เข้า Wallet" },
+        { id:2, type:"hotNumber",   read:false, time:"1 ชั่วโมงที่แล้ว", title:"⚠️ สต็อกใกล้หมด!",       body:"เลข 112233 เหลือในสต็อกเพียง 8 ใบ แนะนำให้เติมสต็อกเพื่อรับโอกาสขาย" },
+        { id:3, type:"reservation", read:true,  time:"3 ชั่วโมงที่แล้ว", title:"✅ ลูกค้ายืนยันการจอง",    body:"มีลูกค้ายืนยันและชำระมัดจำสำหรับการจองเลขรูปแบบ ??42?? แล้ว" },
+        { id:4, type:"nextDraw",    read:true,  time:"1 วันที่แล้ว",    title:"💡 AI แนะนำการจัด Bundle", body:"ระบบ AI เสนอให้จัด Bundle เลข 923456 เพื่อเร่งระบายสต็อกคงค้าง" },
+      ]);
+    } else {
+      setNotifications([
+        { id:1, type:"reservation", read:false, time:"2 นาทีที่แล้ว",  title:"จองสำเร็จ! 🎉",              body:"จองเลข ??42?? งวด 1 เม.ย. 2569 เรียบร้อยแล้ว ชำระมัดจำ ฿40 แล้ว" },
+        { id:2, type:"result",      read:false, time:"1 ชั่วโมงที่แล้ว", title:"ผลรางวัลงวด 16 มี.ค. 2569",  body:"เลข 428604 — ถูกรางวัล 2 ตัวท้าย ฿2,000 🏆 ยินดีด้วย!" },
+        { id:3, type:"result",      read:false, time:"1 ชั่วโมงที่แล้ว", title:"ผลรางวัลงวด 16 มี.ค. 2569",  body:"เลข 112233 — ไม่ถูกรางวัล 😢 ลองใหม่งวดหน้านะ" },
+        { id:4, type:"hotNumber",   read:true,  time:"3 ชั่วโมงที่แล้ว", title:"🔥 Hot Number Alert",         body:"เลข 888888 กำลังเป็นที่นิยม match score 96% — มีเหลือแค่ 3 ใบ!" },
+        { id:5, type:"nextDraw",    read:true,  time:"6 ชั่วโมงที่แล้ว", title:"⏰ งวดถัดไปใกล้มาแล้ว",      body:"งวดที่ 1 เมษายน 2569 อีก 13 วัน อย่าลืมซื้อหวยก่อนหมดเขต!" },
+        { id:6, type:"hotNumber",   read:true,  time:"1 วันที่แล้ว",     title:"🔥 Hot Number Alert",         body:"เลข 159231 trending จาก Ai Mae Nam Nueng ราคา ฿80" },
+      ]);
+    }
+  }, [userRole]);
   // ── Shared state: favs + reservations เชื่อมกัน ──
   const [favs, setFavs] = useState(FAVORITES);
-  const [reservations, setReservations] = useState([
-    { id: 1, pattern: "??42??", locked:[2,3], draw:"งวดที่ 1 เมษายน 2026", qty:2, autoRenew:true,  status:"pending",  created:"Mar 19, 2026", fromFavId: null },
-    { id: 2, pattern: "1????5", locked:[0,5], draw:"งวดที่ 1 เมษายน 2026", qty:1, autoRenew:false, status:"pending",  created:"Mar 18, 2026", fromFavId: null },
-    { id: 3, pattern: "888???", locked:[0,1,2], draw:"งวดที่ 16 มีนาคม 2026", qty:3, autoRenew:false, status:"matched", created:"Mar 10, 2026", fromFavId: null },
-    { id: 4, pattern: "??????", locked:[], draw:"งวดที่ 1 มีนาคม 2026", qty:1, autoRenew:false, status:"expired", created:"Feb 28, 2026", fromFavId: null },
-  ]);
+  const [reservations, setReservations] = useState([]);
 
   // เมื่อ toggle Auto-Play ใน favs → sync reservation
   function toggleFavAutoPlay(id, favItem = null) {
@@ -4479,56 +5192,125 @@ export default function LottoPhy() {
       return prev.map(f => f.id === id ? { ...f, autoPlay: newVal } : f);
     });
   }
-  const [purchaseHistory, setPurchaseHistory] = useState([
-    { number: "428604", date: "Mar 16, 2026", draw: "Period 6", price: 80, result: "won", prize: "฿2,000" },
-    { number: "112233", date: "Mar 01, 2026", draw: "Period 5", price: 80, result: "lost", prize: "-" },
-    { number: "382910", date: "Feb 16, 2026", draw: "Period 4", price: 80, result: "lost", prize: "-" },
-    { number: "159231", date: "Feb 01, 2026", draw: "Period 3", price: 80, result: "won", prize: "฿4,000" },
-  ]);
+  const [purchaseHistory, setPurchaseHistory] = useState([]);
+  // Fetch reservations จาก DB เมื่อ login แล้ว
+useEffect(() => {
+  if (!session?.user) return; // ยังไม่ login
+  async function fetchReservations() {
+    try {
+      const user = session?.user;  // ใช้ session ที่มีอยู่แล้ว แทนการเรียก getUser() ซ้ำ เพื่อป้องกัน NavigatorLockAcquireTimeoutError
+      if (!user) return;
+      const { data, error } = await supabase
+        .from('reservations')
+        .select('*')
+        .eq('user_id', user.id)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      // map snake_case → camelCase ให้ตรงกับ component เดิม
+      setReservations((data ?? []).map(r => ({
+        id:              r.id,
+        pattern:         r.pattern,
+        locked:          [],
+        draw:            r.draw,
+        qty:             r.qty,
+        autoRenew:       r.auto_renew,
+        status:          r.status,
+        created:         new Date(r.created_at).toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
+        fromFavId:       r.from_fav_id ?? null,
+        favName:         r.fav_name ?? null,
+        depositPaid:     Number(r.deposit_paid),
+        remainingAmount: Number(r.remaining_amount),
+        paymentStatus:   r.payment_status,
+      })));
+    } catch (err) {
+      console.error("Error fetching reservations:", err);
+    }
+  }
+  fetchReservations();
+  }, [session]);
 
   function addToCart(number, price, type) { setCart(c => [...c, { number, price, type }]); }
   function removeFromCart(i) { setCart(c => c.filter((_, j) => j !== i)); }
-  function onCheckoutSuccess(items) {
-    const today = new Date();
-    const dateStr = today.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
-    const newItems = items.map(item => ({
-      number: String(item.number).slice(0, 6),
-      date: dateStr,
-      draw: "Period 6",
-      price: item.price,
-      result: "pending",
-      prize: "-",
-      type: item.type,
-    }));
-    setPurchaseHistory(h => [...newItems, ...h]);
+  async function onCheckoutSuccess(items) {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error("Not authenticated");
+
+      const rows = items.map(item => ({
+        user_id:       user.id,
+        ticket_number: String(item.number).slice(0, 6),
+        purchase_date: new Date().toISOString(),
+        price:         item.price,
+      }));
+
+      const { error } = await supabase.from('purchases').insert(rows);
+      if (error) throw error;
+    } catch (err) {
+      console.error("Checkout insert error:", JSON.stringify(err), err?.message, err?.code, err?.details);
+      alert("เกิดข้อผิดพลาดในการบันทึกการซื้อ กรุณาลองใหม่");
+      return;
+    }
     setCart([]);
     setShowCart(false);
   }
 
-  function onConfirmReservation({ pattern, draw, qty, autoRenew, depositPaid, remainingAmount }) {
-    const today = new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
+  async function onConfirmReservation({ pattern, draw, qty, autoRenew, depositPaid, remainingAmount }) {
+  const today = new Date().toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
+  const deposit = depositPaid || qty * 20;
+  const remaining = remainingAmount || qty * 60;
+
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("Not authenticated");
+
+    const { data, error } = await supabase
+      .from('reservations')
+      .insert([{
+        user_id:          user.id,
+        pattern:          pattern,
+        draw:             draw,
+        qty:              qty,
+        auto_renew:       autoRenew ?? false,
+        status:           'pending',
+        payment_status:   'deposit_paid',
+        deposit_paid:     deposit,
+        remaining_amount: remaining,
+      }])
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    // เพิ่มลง local state โดยใช้ id จาก DB จริง
     setReservations(rs => [{
-      id: Date.now(),
-      pattern,
-      locked: [],
-      draw,
-      qty,
-      autoRenew,
-      status: "pending",
-      created: today,
-      fromFavId: null,
-      depositPaid: depositPaid || qty * 20,
-      remainingAmount: remainingAmount || qty * 60,
-      paymentStatus: "deposit_paid",
+      id:              data.id,
+      pattern:         data.pattern,
+      locked:          [],
+      draw:            data.draw,
+      qty:             data.qty,
+      autoRenew:       data.auto_renew,
+      status:          data.status,
+      created:         today,
+      fromFavId:       null,
+      depositPaid:     Number(data.deposit_paid),
+      remainingAmount: Number(data.remaining_amount),
+      paymentStatus:   data.payment_status,
     }, ...rs]);
-    setNotifications(ns => [{
-      id: Date.now(),
-      type: "reservation",
-      read: false,
-      time: "เมื่อกี้",
-      title: "จองสำเร็จ! 🎉",
-      body: `จองเลข ${pattern} ${draw} จำนวน ${qty} ใบ ชำระมัดจำ ฿${depositPaid || qty * 20} แล้ว`,
-    }, ...ns]);
+
+  } catch (err) {
+    console.error("Error saving reservation:", err);
+    alert("เกิดข้อผิดพลาดในการจอง กรุณาลองใหม่อีกครั้ง");
+    return; // ไม่ push notification ถ้า insert ไม่สำเร็จ
+  }
+
+  setNotifications(ns => [{
+    id: Date.now(),
+    type: "reservation",
+    read: false,
+    time: "เมื่อกี้",
+    title: "จองสำเร็จ! 🎉",
+    body: `จองเลข ${pattern} ${draw} จำนวน ${qty} ใบ ชำระมัดจำ ฿${deposit} แล้ว`,
+  }, ...ns]);
   }
   const cartCount = cart.reduce((s, item) => s + String(item.number).split(",").filter(x => x.trim()).length, 0);
 
@@ -4561,17 +5343,16 @@ export default function LottoPhy() {
   const allNav = [...BUYER_NAV, ...SELLER_NAV];
   const currentNav = allNav.find(n => n.id === currentPage);
 
-  function renderPage() {
+ function renderPage() {
     switch (currentPage) {
-      case "marketplace": return <PageMarketplace addToCart={addToCart} role={userRole} onConfirmReservation={onConfirmReservation} />;
+      case "marketplace": return <PageMarketplace addToCart={addToCart} role={userRole} onConfirmReservation={onConfirmReservation} latestDraw={latestDraw}/>;
       case "social": return <PageSocial addToCart={addToCart} cart={cart} />;
       case "history": return <PageHistory />;
-      case "insights": return <PageInsights favs={favs} setFavs={setFavs} toggleFavAutoPlay={toggleFavAutoPlay} />;
+      case "insights": return <PersonalInsights addToCart={addToCart} />;
       case "inventory": return <PageInventory />;
       case "financial": return <PageFinancial />;
       case "seller_ai": return <PageSellerAI />;
-      case "customers": return <PageCustomers />;
-      default: return <PageMarketplace addToCart={addToCart} role={userRole} onConfirmReservation={onConfirmReservation} />;
+      default: return <PageMarketplace addToCart={addToCart} role={userRole} onConfirmReservation={onConfirmReservation} latestDraw={latestDraw} />;
     }
   }
 
@@ -4645,10 +5426,13 @@ export default function LottoPhy() {
                 setNotifications={setNotifications}
               />
 
-              <button onClick={() => setShowCart(true)} className="relative flex items-center gap-2 bg-neutral-900 hover:bg-neutral-800 text-white px-4 py-2 rounded-xl font-black text-sm transition-all">
-                <Ic n="cart" s={18} /><span className="hidden sm:inline">Cart</span>
-                {cartCount > 0 && <div className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-600 rounded-full flex items-center justify-center text-[10px] font-black">{cartCount}</div>}
-              </button>
+              {/* ซ่อนปุ่มตะกร้าสินค้าหากเป็น Seller */}
+              {!isSeller && (
+                <button onClick={() => setShowCart(true)} className="relative flex items-center gap-2 bg-neutral-900 hover:bg-neutral-800 text-white px-4 py-2 rounded-xl font-black text-sm transition-all">
+                  <Ic n="cart" s={18} /><span className="hidden sm:inline">Cart</span>
+                  {cartCount > 0 && <div className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-red-600 rounded-full flex items-center justify-center text-[10px] font-black">{cartCount}</div>}
+                </button>
+              )}
             </div>
           </div>
         </header>
@@ -4659,6 +5443,12 @@ export default function LottoPhy() {
 
       {showCart && <CartSidebar cart={cart} onRemove={removeFromCart} onClose={() => setShowCart(false)} onCheckoutSuccess={onCheckoutSuccess} />}
       {showProfile && <UserProfilePanel onClose={() => setShowProfile(false)} isSeller={isSeller} purchaseHistory={purchaseHistory} reservations={reservations} setReservations={setReservations} />}
+      {showChurnPopup && (
+        <ChurnRetentionPopup
+          userId={session?.user?.id}
+          onClose={() => setShowChurnPopup(false)}
+        />
+      )}
     </div>
   );
 }

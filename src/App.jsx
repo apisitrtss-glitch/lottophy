@@ -3757,71 +3757,171 @@ function PageSellerAI() {
         )}
       </div>
 
-      {/* AI Sales Assistant Chat */}
-      <div className="bg-white rounded-2xl border-2 border-neutral-200 p-6">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <Ic n="bot" s={20} c="text-purple-600" />
-            <h3 className="text-xl font-black text-neutral-900">LottoPhy AI Sales Assistant</h3>
-          </div>
-          <button onClick={() => setShowAI(v => !v)} className="text-neutral-400 hover:text-neutral-700 transition-colors">
-            <Ic n={showAI ? "chevUp" : "chevDown"} s={20} />
-          </button>
-        </div>
-        {showAI && (
-          <div className="space-y-4">
-            <div className="bg-neutral-50 rounded-xl p-4 max-h-64 overflow-y-auto space-y-3">
-              {msgs.map((msg, i) => (
-                <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-                  <div className={`rounded-lg p-3 max-w-[80%] text-xs leading-relaxed ${msg.role === "user" ? "bg-purple-600 text-white" : "bg-white border-2 border-purple-200 text-neutral-900"}`}>
-                    {msg.role === "assistant" && (
-                      <div className="flex items-center gap-1.5 mb-1.5">
-                        <Ic n="sparkles" s={12} c="text-purple-600" />
-                        <span className="text-[9px] font-black uppercase tracking-widest text-purple-600">AI</span>
-                      </div>
-                    )}
-                    {msg.content}
-                  </div>
-                </div>
-              ))}
-              {isSending && (
-                <div className="flex justify-start">
-                  <div className="rounded-lg p-3 bg-white border-2 border-purple-200 text-neutral-900 text-xs leading-relaxed">
-                    <div className="flex items-center gap-1.5 mb-1.5">
-                      <Ic n="sparkles" s={12} c="text-purple-600" />
-                      <span className="text-[9px] font-black uppercase tracking-widest text-purple-600">AI</span>
-                    </div>
-                    <span className="text-neutral-400 italic">กำลังคิดประโยคขาย...</span>
-                  </div>
-                </div>
-              )}
+      {/* AI Sales Assistant Chat — redesigned */}
+      <div className="bg-white rounded-2xl overflow-hidden" style={{ border: "1px solid #ede9fe", boxShadow: "0 4px 24px rgba(124,58,237,0.07)" }}>
+
+        {/* Header */}
+        <div className="flex items-center justify-between px-6 py-4" style={{ borderBottom: "1px solid #ede9fe", background: "linear-gradient(to right, #f5f3ff, #fff)" }}>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center text-white text-base flex-shrink-0"
+              style={{ background: "#7c3aed", boxShadow: "0 3px 10px rgba(124,58,237,0.3)" }}>
+              💬
             </div>
-            <div className="space-y-2">
-              <div className="flex items-center gap-2">
-                <Ic n="zap" s={14} c="text-neutral-400" />
+            <div>
+              <h3 className="text-base font-black text-neutral-900">AI Sales Assistant</h3>
+              <p className="text-xs font-medium" style={{ color: "#7c3aed" }}>Pro MAX — Storytelling & Promotions</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5 px-3 py-1 rounded-full" style={{ border: "1px solid #bbf7d0", background: "#f0fdf4" }}>
+              <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+              <span className="text-xs font-semibold text-green-700">พร้อมใช้งาน</span>
+            </div>
+            <button onClick={() => setShowAI(v => !v)}
+              className="w-8 h-8 rounded-lg flex items-center justify-center text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 transition-all">
+              <Ic n={showAI ? "chevUp" : "chevDown"} s={18} />
+            </button>
+          </div>
+        </div>
+
+        {showAI && (
+          <div className="p-5 space-y-4">
+
+            {/* Welcome bubble — only on first load */}
+            {msgs.length === 1 && (
+              <div className="flex items-start gap-3">
+                <div className="w-8 h-8 rounded-lg flex items-center justify-center text-white text-sm flex-shrink-0 mt-0.5"
+                  style={{ background: "#7c3aed" }}>🤖</div>
+                <div className="flex-1 rounded-2xl rounded-tl-none p-4 text-sm text-neutral-700 leading-relaxed"
+                  style={{ background: "#f5f3ff", border: "1px solid #ddd6fe" }}>
+                  <p className="mb-3 font-medium">{msgs[0].content}</p>
+                  <div className="bg-white rounded-xl p-3" style={{ border: "1px solid #ede9fe" }}>
+                    <p className="text-xs font-bold mb-2" style={{ color: "#7c3aed" }}>💡 ตัวอย่างคำถาม — คลิกเพื่อใช้เลย</p>
+                    <div className="flex flex-wrap gap-2">
+                      {[
+                        { label: "🎯 เชียร์เลข 67", q: "ช่วยคิดคำพูดเชียร์ขายเลข 67 หน่อย" },
+                        { label: "🎯 ลูกค้าลังเล เลข 99", q: "ลูกค้าเดินมาดูเลข 99 ยึกยัก พูดไงดี" },
+                        { label: "🎁 โปรโมชั่น เลข 13", q: "มีเลข 13 ค้างแผงเยอะมาก ขอวิธีพูดพร้อมโปรโมชั่น" },
+                      ].map((ex, i) => (
+                        <button key={i} onClick={() => setChatInput(ex.q)}
+                          className="text-xs px-3 py-1.5 rounded-full transition-all hover:shadow-sm"
+                          style={{
+                            background: i < 2 ? "#f0fdf4" : "#f5f3ff",
+                            border: `1px solid ${i < 2 ? "#bbf7d0" : "#ddd6fe"}`,
+                            color: i < 2 ? "#166534" : "#5b21b6",
+                          }}>
+                          {ex.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Chat Messages */}
+            {msgs.length > 1 && (
+              <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
+                {msgs.map((msg, i) => {
+                  if (i === 0) return null;
+                  const isUser = msg.role === "user";
+                  return (
+                    <div key={i} className={`flex items-end gap-2 ${isUser ? "justify-end" : "justify-start"}`}>
+                      {!isUser && (
+                        <div className="w-7 h-7 rounded-lg flex items-center justify-center text-white text-xs flex-shrink-0"
+                          style={{ background: "#7c3aed" }}>💡</div>
+                      )}
+                      <div className="rounded-2xl px-4 py-3 text-sm leading-relaxed max-w-[80%] whitespace-pre-line"
+                        style={isUser
+                          ? { background: "#7c3aed", color: "#fff", borderRadius: "16px 16px 4px 16px" }
+                          : { background: "#f5f3ff", border: "1px solid #ddd6fe", color: "#1e293b", borderRadius: "16px 16px 16px 4px" }
+                        }>
+                        {!isUser && (
+                          <div className="mb-1.5">
+                            <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: "#7c3aed" }}>AI</span>
+                          </div>
+                        )}
+                        {msg.content}
+                      </div>
+                    </div>
+                  );
+                })}
+                {isSending && (
+                  <div className="flex items-end gap-2 justify-start">
+                    <div className="w-7 h-7 rounded-lg flex items-center justify-center text-white text-xs flex-shrink-0"
+                      style={{ background: "#7c3aed" }}>💡</div>
+                    <div className="rounded-2xl px-4 py-3 text-sm"
+                      style={{ background: "#f5f3ff", border: "1px solid #ddd6fe", borderRadius: "16px 16px 16px 4px" }}>
+                      <div className="mb-1.5">
+                        <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: "#7c3aed" }}>AI</span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {[0,1,2].map(j => (
+                          <span key={j} className="w-2 h-2 rounded-full animate-bounce"
+                            style={{ background: "#c4b5fd", animationDelay: `${j * 0.15}s` }} />
+                        ))}
+                        <span className="text-xs text-neutral-400 ml-1">กำลังคิดประโยคขาย...</span>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Quick Questions */}
+            <div>
+              <div className="flex items-center gap-2 mb-2">
+                <Ic n="zap" s={13} c="text-neutral-400" />
                 <span className="text-[10px] font-black uppercase tracking-widest text-neutral-400">Quick Questions</span>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                 {SUGGESTED_QUESTIONS.map((q, i) => (
                   <button key={i} onClick={() => setChatInput(q)}
-                    className="bg-neutral-50 hover:bg-purple-50 border border-neutral-200 hover:border-purple-300 rounded-lg p-2 text-xs font-bold text-neutral-700 hover:text-purple-600 transition-all text-left">
+                    className="text-left text-xs font-semibold px-3 py-2 rounded-xl transition-all hover:shadow-sm text-neutral-700 hover:text-purple-700 bg-white hover:bg-purple-50"
+                    style={{ border: "1px solid #ede9fe" }}>
                     {q}
                   </button>
                 ))}
               </div>
             </div>
-            <div className="flex gap-2">
-              <input type="text" placeholder="บอกเลขที่ขาย หรือสไตล์ที่ต้องการ เช่น 'ช่วยคิดประโยคขายเลข 89 สายมู'..."
-                value={chatInput} onChange={e => setChatInput(e.target.value)}
-                onKeyDown={e => e.key === "Enter" && sendMessage()}
+
+            {/* Input Area */}
+            <div className="space-y-2">
+              <textarea
+                rows={2}
+                placeholder="พิมพ์คำถามเพื่อให้ AI ช่วยแต่งประโยคขาย... (จำกัด 100 ตัวอักษร)"
+                value={chatInput}
+                maxLength={100}
+                onChange={e => setChatInput(e.target.value)}
+                onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } }}
                 disabled={isSending}
-                className="flex-1 px-4 py-3 border-2 border-neutral-200 rounded-xl focus:outline-none focus:border-purple-600 text-sm transition-all disabled:opacity-50" />
-              <button onClick={sendMessage}
-                disabled={isSending || !chatInput.trim()}
-                className="px-4 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-black text-sm flex items-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed">
-                <Ic n="send" s={16} /> ส่ง
-              </button>
+                className="w-full px-4 py-3 rounded-xl text-sm text-neutral-800 resize-none outline-none transition-all disabled:opacity-50"
+                style={{ fontFamily: "inherit", border: "1.5px solid #e2e8f0", lineHeight: 1.6 }}
+                onFocus={e => { e.target.style.borderColor = "#8b5cf6"; e.target.style.boxShadow = "0 0 0 3px rgba(139,92,246,0.1)"; }}
+                onBlur={e => { e.target.style.borderColor = "#e2e8f0"; e.target.style.boxShadow = "none"; }}
+              />
+              <div className="flex items-center justify-between">
+                <span className="text-xs" style={{ color: chatInput.length >= 80 ? "#f97316" : "#94a3b8" }}>
+                  {chatInput.length} / 100 • Shift+Enter ขึ้นบรรทัด
+                </span>
+                <div className="flex items-center gap-2">
+                  {isSending && (
+                    <div className="flex items-center gap-1.5">
+                      <div className="w-3.5 h-3.5 rounded-full border-2 animate-spin"
+                        style={{ borderColor: "#ddd6fe", borderTopColor: "#7c3aed" }} />
+                      <span className="text-xs font-medium" style={{ color: "#7c3aed" }}>กำลังวิเคราะห์...</span>
+                    </div>
+                  )}
+                  <button onClick={sendMessage}
+                    disabled={isSending || !chatInput.trim()}
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-white text-sm font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-90"
+                    style={{ background: "#7c3aed", boxShadow: "0 3px 12px rgba(124,58,237,0.3)" }}>
+                    <Ic n="send" s={15} /> ส่ง
+                  </button>
+                </div>
+              </div>
             </div>
+
           </div>
         )}
       </div>
